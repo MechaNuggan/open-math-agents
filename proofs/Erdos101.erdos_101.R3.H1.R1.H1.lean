@@ -81,7 +81,9 @@ theorem deletion_cost (points : ι → Finset α) (U T : Finset α) (E : Finset 
   have hbound : (∑ x ∈ U \ T, 2 * (incident points x E).card) ≤
       ∑ _x ∈ U \ T, n := by
     exact Finset.sum_le_sum fun x hx => hdeg x (Finset.mem_sdiff.mp hx).1
-  rw [← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, mul_comm (U \ T).card n] at hbound
+  have hconst : (∑ _x ∈ U \ T, n) = (U \ T).card * n :=
+    Finset.sum_const_nat (fun _ _ => rfl)
+  rw [← Finset.mul_sum, hconst, mul_comm (U \ T).card n] at hbound
   omega
 
 theorem enough_retained (n s t b e f : ℕ) (hn : 2 ≤ n) (ht : t ≤ n)
@@ -109,7 +111,8 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
       4 * s * (U.filter (fun x => ((pairs x).filter (fun p => p ⊆ B)).card < 2)).card ≤ n := by
   classical
   let r : ℝ := Real.sqrt n
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by nlinarith)
+  have hnpos : (0 : ℝ) < n := by
+    exact_mod_cast (show 0 < n from lt_of_lt_of_le (by positivity : 0 < 64 * s ^ 2) hn)
   have hrpos : 0 < r := Real.sqrt_pos.2 hnpos
   have hr2 : r ^ 2 = n := Real.sq_sqrt hnpos.le
   have hsR : (0 : ℝ) < s := by exact_mod_cast hs
@@ -278,11 +281,14 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
     have hb : ((U.card : ℝ) * p) / (16 * s * r) ≤ 1 / 2 := by
       apply (div_le_iff₀ (by positivity)).2
       dsimp [p]
-      rw [mul_div_assoc]
+      have hform : (U.card : ℝ) * (8 * (s : ℝ) / r) = ((U.card : ℝ) * (8 * s)) / r := by
+        ring
+      rw [hform]
       apply (div_le_iff₀ hrpos).2
-      rw [← mul_assoc, mul_assoc (16 * (s : ℝ)) r r, ← pow_two, hr2]
       have hU : (U.card : ℝ) ≤ n := by exact_mod_cast hUn
-      nlinarith [mul_le_mul_of_nonneg_right hU hsR.le]
+      calc
+        _ ≤ (n : ℝ) * (8 * s) := mul_le_mul_of_nonneg_right hU (by positivity)
+        _ = _ := by rw [← hr2]; ring
     have hd : (4 * (s : ℝ)) * (∫ ω, D ω ∂μ) / n ≤ 1 / 4 := by
       apply (div_le_iff₀ hnpos).2
       have hi := (le_div_iff₀ (show 0 < 16 * (s : ℝ) by positivity)).1 hDmean
@@ -299,10 +305,12 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
     have hv : 4 * (s : ℝ) * D ω / n ≤ 1 := by dsimp only [F] at hz; linarith
     simpa using (div_le_iff₀ hnpos).1 hv
   have hsq : A ω ^ 2 ≤ 256 * (s : ℝ) ^ 2 * n := by
-    have hv := pow_le_pow_left₀ (show 0 ≤ A ω by dsimp [A]; positivity) hA 2
-    convert hv using 1
-    rw [mul_pow, hr2]
-    ring
+    calc
+      _ ≤ (16 * (s : ℝ) * r) ^ 2 :=
+        pow_le_pow_left₀ (show 0 ≤ A ω by dsimp [A]; positivity) hA 2
+      _ = _ := by rw [mul_pow, hr2]; ring
+  dsimp only [A] at hsq
+  dsimp only [D, hits] at hD
   exact ⟨B ω, hBU ω, by exact_mod_cast hsq, by exact_mod_cast hD⟩
 
 theorem degree_bound (points : ι → Finset α) (V : Finset α) (E : Finset ι)
@@ -382,7 +390,7 @@ theorem extract_anchors : OMA.R_Erdos101_erdos_101_R3_H1_R1.H1 := by
     exact hne (h1.symm.trans h2)
   have hlarge : n ^ 2 ≤ s * E.card := by
     dsimp only [E]
-    rw [← Set.ncard_eq_toFinset_card]
+    rw [← Set.ncard_eq_toFinset_card _ (finite_rich S)]
     exact hdense
   obtain ⟨U, hUS, hmin, hcost⟩ := prune points (2 * s) n S E (fun L hL => (hE L hL).1)
   let F := kept points U E
@@ -413,8 +421,8 @@ theorem extract_anchors : OMA.R_Erdos101_erdos_101_R3_H1_R1.H1 := by
       Disjoint (pair x L) (pair x M) := by
     obtain ⟨hLF, hxL⟩ := Finset.mem_filter.mp hL
     obtain ⟨hMF, hxM⟩ := Finset.mem_filter.mp hM
-    exact (hsep L (Finset.mem_filter.mp hLF).1 M (Finset.mem_filter.mp hMF).1 hne x hxL hxM)
-      .mono (hpair x L hL).1 (hpair x M hM).1
+    have hdisjoint := hsep L (Finset.mem_filter.mp hLF).1 M (Finset.mem_filter.mp hMF).1 hne x hxL hxM
+    exact Disjoint.mono (hpair x L hL).1 (hpair x M hM).1 hdisjoint
   have hpairCard (x : ℝ²) : (pairs x).card = (I x).card := by
     apply Finset.card_image_of_injOn
     intro L hL M hM he
@@ -470,7 +478,8 @@ theorem extract_anchors : OMA.R_Erdos101_erdos_101_R3_H1_R1.H1 := by
     have hC := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
     have hD : (∑ x ∈ T, 2 * (incident points x G).card) ≤ ∑ _x ∈ T, n :=
       Finset.sum_le_sum fun x _ => hdegree G hGFE x
-    rw [← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, mul_comm T.card n] at hD
+    have hconst : (∑ _x ∈ T, n) = T.card * n := Finset.sum_const_nat (fun _ _ => rfl)
+    rw [← Finset.mul_sum, hconst, mul_comm T.card n] at hD
     omega
   obtain ⟨hTsize, hTdense⟩ :=
     enough_retained n s T.card (U \ T).card F.card G.card hn2 (Finset.card_le_card hTS)
