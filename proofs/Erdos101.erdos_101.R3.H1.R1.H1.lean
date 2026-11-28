@@ -33,7 +33,7 @@ theorem prune (points : ι → Finset α) (k b : ℕ) (V : Finset α) (E : Finse
     by_cases hall : ∀ x ∈ V, b ≤ k * (incident points x E).card
     · have hk : kept points V E = E := Finset.filter_eq_self.mpr hE
       exact ⟨V, fun _ h => h, by simpa only [hk] using hall, by simp [hk]⟩
-    · push_neg at hall
+    · push Not at hall
       obtain ⟨x, hxV, hxLow⟩ := hall
       let E' := E.filter (fun e => x ∉ points e)
       have hE' : ∀ e ∈ E', points e ⊆ V.erase x := by
@@ -71,7 +71,8 @@ theorem deletion_cost (points : ι → Finset α) (U T : Finset α) (E : Finset 
     intro e he
     by_cases h : points e ⊆ T
     · exact Finset.mem_union.mpr (Or.inl (Finset.mem_filter.mpr ⟨he, h⟩))
-    · push_neg at h
+    · change ¬ ∀ x ∈ points e, x ∈ T at h
+      push Not at h
       obtain ⟨x, hx, hxT⟩ := h
       exact Finset.mem_union.mpr (Or.inr (Finset.mem_biUnion.mpr
         ⟨x, Finset.mem_sdiff.mpr ⟨hE e he hx, hxT⟩, Finset.mem_filter.mpr ⟨he, hx⟩⟩))
@@ -132,8 +133,8 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
   letI : IsProbabilityMeasure ν := by dsimp [ν]; infer_instance
   letI : IsProbabilityMeasure μ := by dsimp [μ]; infer_instance
   have lpf (f : Ω → ℝ) (q : ENNReal) : MemLp f q μ := by
-    apply (measurable_of_finite f).aestronglyMeasurable.of_bound
-      (∑ ω : Ω, ‖f ω‖)
+    refine MemLp.of_bound (measurable_of_finite f).aestronglyMeasurable
+      (∑ ω : Ω, ‖f ω‖) ?_
     exact Filter.Eventually.of_forall fun ω =>
       Finset.single_le_sum (fun y _ => norm_nonneg (f y)) (Finset.mem_univ ω)
   have int (f : Ω → ℝ) : Integrable f μ := memLp_one_iff_integrable.mp (lpf f 1)
@@ -170,7 +171,7 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
   let block (P : Finset α) : Finset ↥U := P.subtype (fun v => v ∈ U)
   have hblock (P : Finset α) (hPU : P ⊆ U) : (block P).card = P.card := by
     rw [Finset.card_subtype, Finset.filter_eq_self.mpr hPU]
-  let Y (P : Finset α) (ω : Ω) : ℝ := ∏ v ∈ block P, X v ω
+  let Y (P : Finset α) (ω : Ω) : ℝ := ∏ v : block P, X (v : ↥U) ω
   have hYform (P : Finset α) (hPU : P ⊆ U) (ω : Ω) :
       Y P ω = if P ⊆ B ω then 1 else 0 := by
     have heq : (∀ v ∈ block P, ω v = true) ↔ P ⊆ B ω := by
@@ -179,12 +180,15 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
         exact (hB ω ⟨v, hPU hv⟩).mpr (h _ (Finset.mem_subtype.mpr hv))
       · intro h v hv
         exact (hB ω v).mp (h (Finset.mem_subtype.mp hv))
-    simp only [Y, X, c, Finset.prod_ite_zero, Finset.prod_const_one, heq]
+    change (∏ v : block P, X (v : ↥U) ω) = _
+    rw [Finset.prod_coe_sort (s := block P) (f := fun v => X v ω)]
+    simp only [X, c, Finset.prod_ite_zero, Finset.prod_const_one, heq]
   have hYmean (P : Finset α) (hpU : P ⊆ U) (hp2 : P.card = 2) :
       (∫ ω, Y P ω ∂μ) = p ^ 2 := by
     have hh := (hX.restrict (block P)).integral_fun_prod_eq_prod_integral
       (fun v => (measurable_of_finite (X v.val)).aestronglyMeasurable)
-    simpa [Y, Finset.prod_coe_sort, Finset.prod_attach, hXmean, hblock P hpU, hp2] using hh
+    simpa only [Y, Finset.restrict, hXmean, Finset.prod_const, Finset.card_univ,
+      Fintype.card_coe, hblock P hpU, hp2] using hh
   have hYind {P Q : Finset α} (hPQ : Disjoint P Q) : IndepFun (Y P) (Y Q) μ := by
     have hdis : Disjoint (block P) (block Q) := by
       rw [Finset.disjoint_left] at hPQ ⊢
@@ -192,7 +196,7 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
     have hh := iIndepFun.indepFun_finset (block P) (block Q) hdis hX
       (fun v => measurable_of_finite (X v))
     have m (T : Finset ↥U) : Measurable (fun z : (↥T → ℝ) => ∏ i, z i) := by fun_prop
-    simpa [Y, Function.comp_def, Finset.prod_coe_sort, Finset.prod_attach] using hh.comp (m (block P)) (m (block Q))
+    exact hh.comp (m (block P)) (m (block Q))
   let hits (x : α) (ω : Ω) : ℕ := ((pairs x).filter (fun P => P ⊆ B ω)).card
   let L (x : α) (ω : Ω) : ℝ := hits x ω
   let bad (x : α) (ω : Ω) : ℝ := if hits x ω < 2 then 1 else 0
