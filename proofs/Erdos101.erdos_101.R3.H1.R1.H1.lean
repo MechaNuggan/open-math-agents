@@ -184,7 +184,7 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
       (∫ ω, Y P ω ∂μ) = p ^ 2 := by
     have hh := (hX.restrict (block P)).integral_fun_prod_eq_prod_integral
       (fun v => (measurable_of_finite (X v.val)).aestronglyMeasurable)
-    simpa [Y, Finset.prod_coe_sort, hXmean, hblock P hpU, hp2] using hh
+    simpa [Y, Finset.prod_coe_sort, Finset.prod_attach, hXmean, hblock P hpU, hp2] using hh
   have hYind {P Q : Finset α} (hPQ : Disjoint P Q) : IndepFun (Y P) (Y Q) μ := by
     have hdis : Disjoint (block P) (block Q) := by
       rw [Finset.disjoint_left] at hPQ ⊢
@@ -192,7 +192,7 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
     have hh := iIndepFun.indepFun_finset (block P) (block Q) hdis hX
       (fun v => measurable_of_finite (X v))
     have m (T : Finset ↥U) : Measurable (fun z : (↥T → ℝ) => ∏ i, z i) := by fun_prop
-    simpa [Y, Function.comp_def, Finset.prod_coe_sort] using hh.comp (m (block P)) (m (block Q))
+    simpa [Y, Function.comp_def, Finset.prod_coe_sort, Finset.prod_attach] using hh.comp (m (block P)) (m (block Q))
   let hits (x : α) (ω : Ω) : ℕ := ((pairs x).filter (fun P => P ⊆ B ω)).card
   let L (x : α) (ω : Ω) : ℝ := hits x ω
   let bad (x : α) (ω : Ω) : ℝ := if hits x ω < 2 then 1 else 0
@@ -249,11 +249,13 @@ theorem sample_pairs (s n : ℕ) (hs : 0 < s) (hn : 64 * s ^ 2 ≤ n)
     have hpos : 0 < (m - 1) ^ 2 := by positivity
     have hpoint (ω : Ω) : bad x ω ≤ (L x ω - m) ^ 2 / (m - 1) ^ 2 := by
       by_cases hl : hits x ω < 2
-      · have h1 : L x ω ≤ 1 := by exact_mod_cast (show hits x ω ≤ 1 by omega)
-        rw [show bad x ω = 1 by simp [bad, hl], le_div_iff₀ hpos, one_mul]
+      · have h1 : L x ω ≤ 1 := by
+          change (hits x ω : ℝ) ≤ 1
+          exact_mod_cast (show hits x ω ≤ 1 by omega)
+        rw [show bad x ω = 1 from if_pos hl, le_div_iff₀ hpos, one_mul]
         nlinarith [mul_nonneg (show 0 ≤ 1 - L x ω by linarith)
           (show 0 ≤ 2 * m - 1 - L x ω by linarith)]
-      · rw [show bad x ω = 0 by simp [bad, hl]]
+      · rw [show bad x ω = 0 from if_neg hl]
         positivity
     calc
       _ ≤ ∫ ω, (L x ω - m) ^ 2 / (m - 1) ^ 2 ∂μ := integral_mono (int _) (int _) hpoint
