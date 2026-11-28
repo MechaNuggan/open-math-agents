@@ -162,67 +162,6 @@ theorem must_five {m : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p �
   have habs := htop.trans ha
   norm_num at habs
 
-def H1 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3) →
-    n.factorization 3 = 5 → 1048576 ∣ padicValNat 2 n → 5 ∣ n →
-    ¬7 ∣ n → padicValNat 2 n ≤ A
-
-def H2 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3) →
-    n.factorization 3 = 5 → 1048576 ∣ padicValNat 2 n → 5 ∣ n →
-    7 ∣ n → 19 ∣ n → padicValNat 2 n ≤ A
-
-def H3 : Prop := ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p, p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n ↔ p = 3) →
-    n.factorization 3 = 5 → 1048576 ∣ padicValNat 2 n → 5 ∣ n →
-    7 ∣ n → ¬19 ∣ n → (∃ q : ℕ, q.Prime ∧ q ∣ n ∧ 19 < q ∧ 5 ∣ q+1) → padicValNat 2 n ≤ A
-
-theorem main : H1 → H2 → H3 → OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1.H3 := by
-  rintro ⟨A,x⟩ ⟨B,y⟩ ⟨C,z⟩
-  refine ⟨max 9 (max A (max B C)), ?_⟩
-  intro n h iff3 he hd
-  by_cases small : padicValNat 2 n ≤ 9
-  · exact small.trans (le_max_left _ _)
-  have hm : 10 ≤ padicValNat 2 n := by omega
-  have hn0 := h.2.ne'
-  have hs : ∀ r ∈ n.primeFactors, r ≠ 2 → r ≠ 3 → n.factorization r = 1 := by
-    intro r hr hr2 hr3
-    have hrp := Nat.prime_of_mem_primeFactors hr
-    have hpos := hrp.factorization_pos_of_dvd hn0 (Nat.dvd_of_mem_primeFactors hr)
-    have : ¬2 ≤ n.factorization r := fun hh =>
-      hr3 ((iff3 r).mp ⟨hrp, hr2, (hrp.pow_dvd_iff_le_factorization hn0).mpr hh⟩)
-    omega
-  have h3n : 3 ∣ n := Nat.dvd_of_factorization_pos (by omega)
-  have h3pf := Nat.mem_primeFactors.mpr ⟨Nat.prime_three,h3n,hn0⟩
-  obtain ⟨hp,E⟩ := OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.kernel_balance_one h h3pf (by decide) hs
-  rw [he,Nat.factorization_def n Nat.prime_two] at E
-  have five := must_five hp (by simp) hm E
-  have hn5 := Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp five).1)
-  by_cases h7 : 7 ∣ n
-  · by_cases h19 : 19 ∣ n
-    · exact (y n h iff3 he hd hn5 h7 h19).trans (((le_max_left B C).trans (le_max_right A _)).trans (le_max_right 9 _))
-    · have hs5 : ¬5 ∣ 2^(padicValNat 2 n)+1 := by
-        obtain ⟨k,hk⟩ := (show 4 ∣ padicValNat 2 n from dvd_trans (by decide : 4 ∣ 1048576) hd)
-        have hmod : (2^(padicValNat 2 n))%5 = 1 := by rw [hk,pow_mul,Nat.pow_mod]; norm_num
-        omega
-      have hprod := Finset.dvd_prod_of_mem (fun p : ℕ => p) five
-      have hleft := hprod.mul_left (2^(padicValNat 2 n+1)*3^5)
-      rw [← E] at hleft
-      have prime5 : Nat.Prime 5 := by decide
-      rcases prime5.dvd_mul.mp hleft with hx|hx
-      · rcases prime5.dvd_mul.mp hx with hfirst|hsecond
-        · exact (hs5 hfirst).elim
-        · norm_num at hsecond
-      · obtain ⟨q,hq,hq5⟩ := (Prime.dvd_finsetProd_iff prime5.prime _).mp hx
-        have hqp := (hp q hq).1
-        have hqn := Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase (Finset.mem_filter.mp hq).1)
-        have hbig : 19 < q := by
-          by_contra! hl
-          interval_cases q <;> first | (norm_num at hqp;done) | omega | contradiction
-        exact (z n h iff3 he hd hn5 h7 h19 ⟨q,hqp,hqn,hbig,hq5⟩).trans
-          (((le_max_right B C).trans (le_max_right A _)).trans (le_max_right 9 _))
-  · exact (x n h iff3 he hd hn5 h7).trans ((le_max_left A _).trans (le_max_right 9 _))
-end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H1_R1_H3_R2
 
 -- Section 1. The checks, as computable functions on lists of numbers.
 
@@ -231,18 +170,6348 @@ def subProdsLe (N : ℕ) : List ℕ → List ℕ
   | [] => [1]
   | c :: t => subProdsLe N t ++ ((subProdsLe N t).map (fun d => c * d)).filter (fun d => decide (d ≤ N))
 
-/-- `powMod v f b e` is `b ^ e % v` when `e < 256 ^ f` (eight bits of the exponent at a time, so that the kernel
-does the arithmetic on numerals). -/
-def powMod (v : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0, _, _ => 1 % v
-  | f + 1, b, e => (powMod v f b (e / 256)) ^ 256 * b ^ (e % 256) % v
+/-- The frontier uses explicit divisors for the composite candidates left
+after trial division by the first few odd primes. -/
+inductive CompositeWitnessTree where
+  | empty
+  | node (value divisor : ℕ) (lower upper : CompositeWitnessTree)
 
-/-- A certificate that the number `v` is not prime: a small proper factor, or the failure of Fermat's test to the
-base 2 or 3. -/
+def CompositeWitnessTree.certifies (v : ℕ) : CompositeWitnessTree → Bool
+  | .empty => false
+  | .node value d lo hi =>
+    if v = value then decide (1 < d ∧ d < v ∧ d ∣ v)
+    else if v < value then certifies v lo
+    else certifies v hi
+
+private theorem witness_not_prime {v : ℕ} (hp : v.Prime) (table : CompositeWitnessTree) :
+    CompositeWitnessTree.certifies v table = false := by
+  induction table with
+  | empty => rfl
+  | node value d lo hi hlo hhi =>
+    by_cases he : v = value
+    · have hbad : ¬ (1 < d ∧ d < v ∧ d ∣ v) := by
+        rintro ⟨hd1, hdv, hdiv⟩
+        rcases (Nat.dvd_prime hp).mp hdiv with h | h <;> omega
+      simp only [CompositeWitnessTree.certifies, if_pos he]
+      simp [hbad]
+    · by_cases hl : v < value
+      · simpa [CompositeWitnessTree.certifies, he, hl] using hlo
+      · simpa [CompositeWitnessTree.certifies, he, hl] using hhi
+
+private def compositeTree0 : CompositeWitnessTree :=
+  (.node 10921 67
+    (.node 8083 59
+    (.node 3551 53
+    (.node 3481 59
+    .empty
+    .empty)
+    .empty)
+    (.node 9727 71
+    (.node 8383 83
+    .empty
+    .empty)
+    .empty))
+    (.node 13303 53
+    (.node 12191 73
+    (.node 12031 53
+    .empty
+    .empty)
+    .empty)
+    (.node 16147 67
+    .empty
+    .empty)))
+
+private def compositeTree1 : CompositeWitnessTree :=
+  (.node 26023 53
+    (.node 19303 97
+    (.node 17617 79
+    (.node 17287 59
+    .empty
+    .empty)
+    .empty)
+    (.node 24511 127
+    (.node 19321 139
+    .empty
+    .empty)
+    .empty))
+    (.node 26857 107
+    (.node 26623 79
+    (.node 26311 83
+    .empty
+    .empty)
+    .empty)
+    (.node 32761 181
+    .empty
+    .empty)))
+
+private def compositeTree2 : CompositeWitnessTree :=
+  (.node 48703 113
+    (.node 39547 71
+    (.node 38911 167
+    (.node 33043 173
+    .empty
+    .empty)
+    .empty)
+    (.node 47167 101
+    (.node 47071 103
+    .empty
+    .empty)
+    .empty))
+    (.node 54463 107
+    (.node 51943 127
+    (.node 50887 151
+    .empty
+    .empty)
+    .empty)
+    (.node 55567 181
+    .empty
+    .empty)))
+
+private def compositeTree3 : CompositeWitnessTree :=
+  (.node 78943 89
+    (.node 72511 59
+    (.node 64723 59
+    (.node 64261 179
+    .empty
+    .empty)
+    .empty)
+    (.node 75043 101
+    .empty
+    .empty))
+    (.node 96127 97
+    (.node 91451 109
+    (.node 88063 83
+    .empty
+    .empty)
+    .empty)
+    (.node 98291 227
+    .empty
+    .empty)))
+
+private def compositeTree4 : CompositeWitnessTree :=
+  (.node 105463 263
+    (.node 101791 137
+    (.node 101767 149
+    (.node 100423 233
+    .empty
+    .empty)
+    .empty)
+    (.node 104647 227
+    (.node 104641 269
+    .empty
+    .empty)
+    .empty))
+    (.node 107431 53
+    (.node 107017 103
+    (.node 105631 73
+    .empty
+    .empty)
+    .empty)
+    (.node 108853 199
+    .empty
+    .empty)))
+
+private def compositeTree5 : CompositeWitnessTree :=
+  (.node 129343 211
+    (.node 113653 89
+    (.node 113401 151
+    (.node 109783 311
+    .empty
+    .empty)
+    .empty)
+    (.node 123103 257
+    (.node 121801 349
+    .empty
+    .empty)
+    .empty))
+    (.node 138367 179
+    (.node 136141 109
+    (.node 132841 71
+    .empty
+    .empty)
+    .empty)
+    (.node 140927 53
+    .empty
+    .empty)))
+
+private def compositeTree6 : CompositeWitnessTree :=
+  (.node 152587 53
+    (.node 150361 53
+    (.node 146431 127
+    (.node 146371 197
+    .empty
+    .empty)
+    .empty)
+    (.node 151891 193
+    (.node 150817 67
+    .empty
+    .empty)
+    .empty))
+    (.node 154177 53
+    (.node 152731 163
+    (.node 152687 179
+    .empty
+    .empty)
+    .empty)
+    (.node 155647 317
+    .empty
+    .empty)))
+
+private def compositeTree7 : CompositeWitnessTree :=
+  (.node 186943 71
+    (.node 180223 229
+    (.node 163201 293
+    (.node 158203 281
+    .empty
+    .empty)
+    .empty)
+    (.node 182557 311
+    .empty
+    .empty))
+    (.node 195583 131
+    (.node 195067 97
+    (.node 194563 53
+    .empty
+    .empty)
+    .empty)
+    (.node 195847 151
+    .empty
+    .empty)))
+
+private def compositeTree8 : CompositeWitnessTree :=
+  (.node 225551 283
+    (.node 209113 79
+    (.node 205567 199
+    (.node 196607 421
+    .empty
+    .empty)
+    .empty)
+    (.node 215071 449
+    (.node 214327 79
+    .empty
+    .empty)
+    .empty))
+    (.node 242917 421
+    (.node 227327 59
+    (.node 227287 167
+    .empty
+    .empty)
+    .empty)
+    (.node 264191 61
+    .empty
+    .empty)))
+
+private def compositeTree9 : CompositeWitnessTree :=
+  (.node 304783 67
+    (.node 292651 311
+    (.node 286207 503
+    (.node 276547 97
+    .empty
+    .empty)
+    .empty)
+    (.node 296671 241
+    (.node 292687 487
+    .empty
+    .empty)
+    .empty))
+    (.node 305467 251
+    (.node 305317 211
+    (.node 304921 73
+    .empty
+    .empty)
+    .empty)
+    (.node 308863 73
+    .empty
+    .empty)))
+
+private def compositeTree10 : CompositeWitnessTree :=
+  (.node 350611 67
+    (.node 315901 103
+    (.node 315871 73
+    (.node 312877 59
+    .empty
+    .empty)
+    .empty)
+    (.node 334003 569
+    (.node 320197 97
+    .empty
+    .empty)
+    .empty))
+    (.node 380467 101
+    (.node 380143 97
+    (.node 360403 383
+    .empty
+    .empty)
+    .empty)
+    (.node 383881 103
+    .empty
+    .empty)))
+
+private def compositeTree11 : CompositeWitnessTree :=
+  (.node 415033 181
+    (.node 401767 383
+    (.node 392191 173
+    (.node 391927 349
+    .empty
+    .empty)
+    .empty)
+    (.node 407467 277
+    .empty
+    .empty))
+    (.node 424321 211
+    (.node 418567 89
+    (.node 417607 179
+    .empty
+    .empty)
+    .empty)
+    (.node 427543 229
+    .empty
+    .empty)))
+
+private def compositeTree12 : CompositeWitnessTree :=
+  (.node 516601 359
+    (.node 451091 317
+    (.node 450733 167
+    (.node 437911 149
+    .empty
+    .empty)
+    .empty)
+    (.node 492493 587
+    (.node 454591 83
+    .empty
+    .empty)
+    .empty))
+    (.node 526333 107
+    (.node 525271 61
+    (.node 520441 653
+    .empty
+    .empty)
+    .empty)
+    (.node 526663 283
+    .empty
+    .empty)))
+
+private def compositeTree13 : CompositeWitnessTree :=
+  (.node 610663 313
+    (.node 566221 137
+    (.node 560011 103
+    (.node 544573 227
+    .empty
+    .empty)
+    .empty)
+    (.node 585631 271
+    (.node 580897 151
+    .empty
+    .empty)
+    .empty))
+    (.node 611563 283
+    (.node 610927 179
+    (.node 610751 149
+    .empty
+    .empty)
+    .empty)
+    (.node 616711 149
+    .empty
+    .empty)))
+
+private def compositeTree14 : CompositeWitnessTree :=
+  (.node 651787 269
+    (.node 632767 53
+    (.node 627883 131
+    (.node 627863 139
+    .empty
+    .empty)
+    .empty)
+    (.node 636583 53
+    (.node 632783 191
+    .empty
+    .empty)
+    .empty))
+    (.node 731701 409
+    (.node 730231 61
+    (.node 652807 107
+    .empty
+    .empty)
+    .empty)
+    (.node 731707 67
+    .empty
+    .empty)))
+
+private def compositeTree15 : CompositeWitnessTree :=
+  (.node 822271 89
+    (.node 808141 229
+    (.node 760663 107
+    (.node 757573 131
+    .empty
+    .empty)
+    .empty)
+    (.node 814441 71
+    .empty
+    .empty))
+    (.node 836167 71
+    (.node 835231 523
+    (.node 826261 79
+    .empty
+    .empty)
+    .empty)
+    (.node 845023 83
+    .empty
+    .empty)))
+
+private def compositeTree16 : CompositeWitnessTree :=
+  (.node 196093 157
+    (.node 98303 197
+    (.node 33017 137
+    (.node 16543 71
+    compositeTree0
+    compositeTree1)
+    (.node 56387 113
+    compositeTree2
+    compositeTree3))
+    (.node 141727 239
+    (.node 109477 83
+    compositeTree4
+    compositeTree5)
+    (.node 158173 61
+    compositeTree6
+    compositeTree7)))
+    (.node 433933 293
+    (.node 309151 173
+    (.node 264703 151
+    compositeTree8
+    compositeTree9)
+    (.node 389821 457
+    compositeTree10
+    compositeTree11))
+    (.node 617821 53
+    (.node 544567 131
+    compositeTree12
+    compositeTree13)
+    (.node 744241 751
+    compositeTree14
+    compositeTree15))))
+
+private def compositeTree17 : CompositeWitnessTree :=
+  (.node 902107 419
+    (.node 860191 787
+    (.node 859063 61
+    (.node 850327 199
+    .empty
+    .empty)
+    .empty)
+    (.node 869047 379
+    (.node 868981 181
+    .empty
+    .empty)
+    .empty))
+    (.node 909163 181
+    (.node 907261 149
+    (.node 907201 53
+    .empty
+    .empty)
+    .empty)
+    (.node 971623 401
+    .empty
+    .empty)))
+
+private def compositeTree18 : CompositeWitnessTree :=
+  (.node 1048511 487
+    (.node 975607 311
+    (.node 975487 127
+    (.node 971743 881
+    .empty
+    .empty)
+    .empty)
+    (.node 1035583 137
+    (.node 999121 191
+    .empty
+    .empty)
+    .empty))
+    (.node 1056767 53
+    (.node 1056751 563
+    (.node 1052383 59
+    .empty
+    .empty)
+    .empty)
+    (.node 1105471 151
+    .empty
+    .empty)))
+
+private def compositeTree19 : CompositeWitnessTree :=
+  (.node 1171327 59
+    (.node 1127551 71
+    (.node 1123753 199
+    (.node 1106431 241
+    .empty
+    .empty)
+    .empty)
+    (.node 1160191 569
+    (.node 1133617 53
+    .empty
+    .empty)
+    .empty))
+    (.node 1195903 331
+    (.node 1194217 167
+    (.node 1186687 523
+    .empty
+    .empty)
+    .empty)
+    (.node 1202911 211
+    .empty
+    .empty)))
+
+private def compositeTree20 : CompositeWitnessTree :=
+  (.node 1236607 71
+    (.node 1221887 683
+    (.node 1221343 67
+    (.node 1221271 71
+    .empty
+    .empty)
+    .empty)
+    (.node 1223503 83
+    .empty
+    .empty))
+    (.node 1253743 89
+    (.node 1252981 163
+    (.node 1243063 89
+    .empty
+    .empty)
+    .empty)
+    (.node 1265567 61
+    .empty
+    .empty)))
+
+private def compositeTree21 : CompositeWitnessTree :=
+  (.node 1509103 347
+    (.node 1398013 173
+    (.node 1336147 1013
+    (.node 1310983 181
+    .empty
+    .empty)
+    .empty)
+    (.node 1501183 1103
+    (.node 1491487 67
+    .empty
+    .empty)
+    .empty))
+    (.node 1559287 113
+    (.node 1540093 271
+    (.node 1539907 167
+    .empty
+    .empty)
+    .empty)
+    (.node 1566973 373
+    .empty
+    .empty)))
+
+private def compositeTree22 : CompositeWitnessTree :=
+  (.node 1703623 509
+    (.node 1674367 547
+    (.node 1628287 211
+    (.node 1572863 71
+    .empty
+    .empty)
+    .empty)
+    (.node 1700701 89
+    (.node 1690111 701
+    .empty
+    .empty)
+    .empty))
+    (.node 1800031 59
+    (.node 1738111 317
+    (.node 1710481 113
+    .empty
+    .empty)
+    .empty)
+    (.node 1804111 311
+    .empty
+    .empty)))
+
+private def compositeTree23 : CompositeWitnessTree :=
+  (.node 1818493 151
+    (.node 1809151 71
+    (.node 1804367 241
+    (.node 1804343 1109
+    .empty
+    .empty)
+    .empty)
+    (.node 1818463 167
+    (.node 1818301 541
+    .empty
+    .empty)
+    .empty))
+    (.node 1948831 257
+    (.node 1928263 97
+    (.node 1924717 293
+    .empty
+    .empty)
+    .empty)
+    (.node 1950847 127
+    .empty
+    .empty)))
+
+private def compositeTree24 : CompositeWitnessTree :=
+  (.node 2017207 797
+    (.node 1969951 59
+    (.node 1969663 379
+    (.node 1965857 353
+    .empty
+    .empty)
+    .empty)
+    (.node 1970047 139
+    .empty
+    .empty))
+    (.node 2104831 829
+    (.node 2096767 233
+    (.node 2080513 71
+    .empty
+    .empty)
+    .empty)
+    (.node 2108023 827
+    .empty
+    .empty)))
+
+private def compositeTree25 : CompositeWitnessTree :=
+  (.node 2323771 109
+    (.node 2264887 179
+    (.node 2240383 881
+    (.node 2115583 197
+    .empty
+    .empty)
+    .empty)
+    (.node 2289631 839
+    (.node 2289241 337
+    .empty
+    .empty)
+    .empty))
+    (.node 2443603 59
+    (.node 2442751 97
+    (.node 2405503 97
+    .empty
+    .empty)
+    .empty)
+    (.node 2443711 167
+    .empty
+    .empty)))
+
+private def compositeTree26 : CompositeWitnessTree :=
+  (.node 2607463 577
+    (.node 2546023 89
+    (.node 2531327 67
+    (.node 2531071 89
+    .empty
+    .empty)
+    .empty)
+    (.node 2607151 59
+    (.node 2549221 883
+    .empty
+    .empty)
+    .empty))
+    (.node 2786263 53
+    (.node 2647423 467
+    (.node 2621623 227
+    .empty
+    .empty)
+    .empty)
+    (.node 2883583 743
+    .empty
+    .empty)))
+
+private def compositeTree27 : CompositeWitnessTree :=
+  (.node 3046867 97
+    (.node 3006463 59
+    (.node 2949607 811
+    (.node 2926463 241
+    .empty
+    .empty)
+    .empty)
+    (.node 3029693 859
+    (.node 3014623 641
+    .empty
+    .empty)
+    .empty))
+    (.node 3133693 79
+    (.node 3133687 577
+    (.node 3121147 937
+    .empty
+    .empty)
+    .empty)
+    (.node 3133951 379
+    .empty
+    .empty)))
+
+private def compositeTree28 : CompositeWitnessTree :=
+  (.node 3346423 1733
+    (.node 3231133 271
+    (.node 3213823 131
+    (.node 3145343 61
+    .empty
+    .empty)
+    .empty)
+    (.node 3257767 523
+    .empty
+    .empty))
+    (.node 3400853 67
+    (.node 3400783 503
+    (.node 3348607 709
+    .empty
+    .empty)
+    .empty)
+    (.node 3401407 311
+    .empty
+    .empty)))
+
+private def compositeTree29 : CompositeWitnessTree :=
+  (.node 3513343 281
+    (.node 3476191 1129
+    (.node 3440587 1607
+    (.node 3429247 137
+    .empty
+    .empty)
+    .empty)
+    (.node 3485893 401
+    (.node 3485707 1619
+    .empty
+    .empty)
+    .empty))
+    (.node 3628831 131
+    (.node 3608831 101
+    (.node 3608687 67
+    .empty
+    .empty)
+    .empty)
+    (.node 3636433 97
+    .empty
+    .empty)))
+
+private def compositeTree30 : CompositeWitnessTree :=
+  (.node 4039201 139
+    (.node 3932177 1733
+    (.node 3871561 97
+    (.node 3871213 1303
+    .empty
+    .empty)
+    .empty)
+    (.node 4034431 367
+    (.node 3939967 53
+    .empty
+    .empty)
+    .empty))
+    (.node 4194031 79
+    (.node 4160773 113
+    (.node 4039933 509
+    .empty
+    .empty)
+    .empty)
+    (.node 4210903 53
+    .empty
+    .empty)))
+
+private def compositeTree31 : CompositeWitnessTree :=
+  (.node 4403863 443
+    (.node 4388863 223
+    (.node 4227071 829
+    (.node 4227007 1657
+    .empty
+    .empty)
+    .empty)
+    (.node 4391143 509
+    (.node 4390783 83
+    .empty
+    .empty)
+    .empty))
+    (.node 4535287 1091
+    (.node 4509247 269
+    (.node 4409863 257
+    .empty
+    .empty)
+    .empty)
+    (.node 4575223 89
+    .empty
+    .empty)))
+
+private def compositeTree32 : CompositeWitnessTree :=
+  (.node 4847837 307
+    (.node 4685311 337
+    (.node 4648453 587
+    (.node 4640767 2069
+    .empty
+    .empty)
+    .empty)
+    (.node 4783543 59
+    .empty
+    .empty))
+    (.node 4885087 73
+    (.node 4878751 877
+    (.node 4848593 239
+    .empty
+    .empty)
+    .empty)
+    (.node 4885471 101
+    .empty
+    .empty)))
+
+private def compositeTree33 : CompositeWitnessTree :=
+  (.node 2113277 73
+    (.node 1303583 89
+    (.node 1106191 59
+    (.node 971647 229
+    compositeTree17
+    compositeTree18)
+    (.node 1207711 53
+    compositeTree19
+    compositeTree20))
+    (.node 1804223 521
+    (.node 1572541 89
+    compositeTree21
+    compositeTree22)
+    (.node 1950967 479
+    compositeTree23
+    compositeTree24)))
+    (.node 3413551 797
+    (.node 2903981 67
+    (.node 2505211 199
+    compositeTree25
+    compositeTree26)
+    (.node 3145213 761
+    compositeTree27
+    compositeTree28))
+    (.node 4226941 83
+    (.node 3637247 61
+    compositeTree29
+    compositeTree30)
+    (.node 4640743 983
+    compositeTree31
+    compositeTree32))))
+
+private def compositeTree34 : CompositeWitnessTree :=
+  (.node 4949767 457
+    (.node 4903621 167
+    (.node 4887403 563
+    (.node 4887121 1973
+    .empty
+    .empty)
+    .empty)
+    (.node 4946911 151
+    (.node 4941823 439
+    .empty
+    .empty)
+    .empty))
+    (.node 5062271 167
+    (.node 5023103 929
+    (.node 4980697 1747
+    .empty
+    .empty)
+    .empty)
+    (.node 5062627 1847
+    .empty
+    .empty)))
+
+private def compositeTree35 : CompositeWitnessTree :=
+  (.node 5572381 811
+    (.node 5222983 271
+    (.node 5220967 103
+    (.node 5213743 71
+    .empty
+    .empty)
+    .empty)
+    (.node 5335423 79
+    (.node 5293471 491
+    .empty
+    .empty)
+    .empty))
+    (.node 5852543 751
+    (.node 5767123 61
+    (.node 5593813 1423
+    .empty
+    .empty)
+    .empty)
+    (.node 5853103 2053
+    .empty
+    .empty)))
+
+private def compositeTree36 : CompositeWitnessTree :=
+  (.node 6238207 107
+    (.node 6093823 79
+    (.node 6059387 89
+    (.node 6029311 103
+    .empty
+    .empty)
+    .empty)
+    (.node 6237151 313
+    (.node 6159631 1607
+    .empty
+    .empty)
+    .empty))
+    (.node 6290287 1019
+    (.node 6242303 73
+    (.node 6241541 829
+    .empty
+    .empty)
+    .empty)
+    (.node 6291407 1873
+    .empty
+    .empty)))
+
+private def compositeTree37 : CompositeWitnessTree :=
+  (.node 6760063 191
+    (.node 6513151 257
+    (.node 6464791 389
+    (.node 6463783 353
+    .empty
+    .empty)
+    .empty)
+    (.node 6662143 71
+    .empty
+    .empty))
+    (.node 6823087 313
+    (.node 6814903 953
+    (.node 6801481 1867
+    .empty
+    .empty)
+    .empty)
+    (.node 6827773 157
+    .empty
+    .empty)))
+
+private def compositeTree38 : CompositeWitnessTree :=
+  (.node 7216393 1367
+    (.node 6950767 61
+    (.node 6942973 109
+    (.node 6875647 181
+    .empty
+    .empty)
+    .empty)
+    (.node 7111231 523
+    (.node 6952447 73
+    .empty
+    .empty)
+    .empty))
+    (.node 7217647 59
+    (.node 7217471 107
+    (.node 7216511 71
+    .empty
+    .empty)
+    .empty)
+    (.node 7255543 73
+    .empty
+    .empty)))
+
+private def compositeTree39 : CompositeWitnessTree :=
+  (.node 7773151 71
+    (.node 7273207 83
+    (.node 7257631 2371
+    (.node 7256761 641
+    .empty
+    .empty)
+    .empty)
+    (.node 7710697 1069
+    (.node 7273471 113
+    .empty
+    .empty)
+    .empty))
+    (.node 7879903 1307
+    (.node 7795327 373
+    (.node 7773823 673
+    .empty
+    .empty)
+    .empty)
+    (.node 7880701 283
+    .empty
+    .empty)))
+
+private def compositeTree40 : CompositeWitnessTree :=
+  (.node 8452607 173
+    (.node 8387551 137
+    (.node 8015263 107
+    (.node 7960663 227
+    .empty
+    .empty)
+    .empty)
+    (.node 8391821 257
+    (.node 8387923 683
+    .empty
+    .empty)
+    .empty))
+    (.node 8837767 97
+    (.node 8782303 1663
+    (.node 8781823 1973
+    .empty
+    .empty)
+    .empty)
+    (.node 8851327 313
+    .empty
+    .empty)))
+
+private def compositeTree41 : CompositeWitnessTree :=
+  (.node 9156991 647
+    (.node 9019391 227
+    (.node 9017923 71
+    (.node 8948903 101
+    .empty
+    .empty)
+    .empty)
+    (.node 9069901 89
+    .empty
+    .empty))
+    (.node 9295261 631
+    (.node 9295087 53
+    (.node 9213901 163
+    .empty
+    .empty)
+    .empty)
+    (.node 9492487 71
+    .empty
+    .empty)))
+
+private def compositeTree42 : CompositeWitnessTree :=
+  (.node 9765127 71
+    (.node 9676231 151
+    (.node 9604603 179
+    (.node 9601453 1279
+    .empty
+    .empty)
+    .empty)
+    (.node 9757567 199
+    (.node 9697703 653
+    .empty
+    .empty)
+    .empty))
+    (.node 9773383 449
+    (.node 9773327 79
+    (.node 9772031 457
+    .empty
+    .empty)
+    .empty)
+    (.node 9773677 53
+    .empty
+    .empty)))
+
+private def compositeTree43 : CompositeWitnessTree :=
+  (.node 10427203 401
+    (.node 9894727 181
+    (.node 9818623 157
+    (.node 9797527 53
+    .empty
+    .empty)
+    .empty)
+    (.node 10184407 619
+    (.node 9959647 1747
+    .empty
+    .empty)
+    .empty))
+    (.node 10725151 1423
+    (.node 10444087 97
+    (.node 10428073 59
+    .empty
+    .empty)
+    .empty)
+    (.node 11532883 479
+    .empty
+    .empty)))
+
+private def compositeTree44 : CompositeWitnessTree :=
+  (.node 11907901 127
+    (.node 11707291 1019
+    (.node 11705783 113
+    (.node 11705087 97
+    .empty
+    .empty)
+    .empty)
+    (.node 11800231 73
+    (.node 11707327 89
+    .empty
+    .empty)
+    .empty))
+    (.node 12025121 113
+    (.node 12023653 251
+    (.node 11930887 179
+    .empty
+    .empty)
+    .empty)
+    (.node 12057151 769
+    .empty
+    .empty)))
+
+private def compositeTree45 : CompositeWitnessTree :=
+  (.node 12481813 557
+    (.node 12119801 2551
+    (.node 12072097 313
+    (.node 12069373 1721
+    .empty
+    .empty)
+    .empty)
+    (.node 12187471 83
+    .empty
+    .empty))
+    (.node 12548611 71
+    (.node 12534751 113
+    (.node 12534733 449
+    .empty
+    .empty)
+    .empty)
+    (.node 12581311 61
+    .empty
+    .empty)))
+
+private def compositeTree46 : CompositeWitnessTree :=
+  (.node 13631461 557
+    (.node 13328383 653
+    (.node 12930271 73
+    (.node 12927583 67
+    .empty
+    .empty)
+    .empty)
+    (.node 13575607 67
+    (.node 13497943 101
+    .empty
+    .empty)
+    .empty))
+    (.node 13762351 53
+    (.node 13745023 173
+    (.node 13716991 151
+    .empty
+    .empty)
+    .empty)
+    (.node 13794061 1061
+    .empty
+    .empty)))
+
+private def compositeTree47 : CompositeWitnessTree :=
+  (.node 14297341 71
+    (.node 13942633 67
+    (.node 13904767 61
+    (.node 13903711 359
+    .empty
+    .empty)
+    .empty)
+    (.node 14222371 73
+    (.node 13943581 229
+    .empty
+    .empty)
+    .empty))
+    (.node 14514341 293
+    (.node 14511103 97
+    (.node 14396203 1447
+    .empty
+    .empty)
+    .empty)
+    (.node 14515327 1931
+    .empty
+    .empty)))
+
+private def compositeTree48 : CompositeWitnessTree :=
+  (.node 16156807 2389
+    (.node 15759871 541
+    (.node 15758521 71
+    (.node 15545983 83
+    .empty
+    .empty)
+    .empty)
+    (.node 16137727 1889
+    (.node 15985951 1249
+    .empty
+    .empty)
+    .empty))
+    (.node 16646143 113
+    (.node 16202623 337
+    (.node 16200823 983
+    .empty
+    .empty)
+    .empty)
+    (.node 16775071 1447
+    .empty
+    .empty)))
+
+private def compositeTree49 : CompositeWitnessTree :=
+  (.node 17702647 1553
+    (.node 16817167 317
+    (.node 16777087 71
+    (.node 16776103 191
+    .empty
+    .empty)
+    .empty)
+    (.node 16904191 53
+    .empty
+    .empty))
+    (.node 17727487 457
+    (.node 17727103 937
+    (.node 17702911 127
+    .empty
+    .empty)
+    .empty)
+    (.node 17897783 107
+    .empty
+    .empty)))
+
+private def compositeTree50 : CompositeWitnessTree :=
+  (.node 9566503 541
+    (.node 6857761 347
+    (.node 6028207 59
+    (.node 5092201 67
+    compositeTree34
+    compositeTree35)
+    (.node 6428287 97
+    compositeTree36
+    compositeTree37))
+    (.node 7900621 113
+    (.node 7256323 229
+    compositeTree38
+    compositeTree39)
+    (.node 8863741 881
+    compositeTree40
+    compositeTree41)))
+    (.node 12927073 109
+    (.node 11614403 1571
+    (.node 9797503 71
+    compositeTree42
+    compositeTree43)
+    (.node 12069247 1109
+    compositeTree44
+    compositeTree45))
+    (.node 14546173 1523
+    (.node 13832383 1451
+    compositeTree46
+    compositeTree47)
+    (.node 16775167 1531
+    compositeTree48
+    compositeTree49))))
+
+private def compositeTree51 : CompositeWitnessTree :=
+  (.node 18732211 3581
+    (.node 18037247 97
+    (.node 18036973 4241
+    (.node 18036223 139
+    .empty
+    .empty)
+    .empty)
+    (.node 18722887 1693
+    (.node 18590527 157
+    .empty
+    .empty)
+    .empty))
+    (.node 19246321 1571
+    (.node 19202173 1667
+    (.node 18735103 2617
+    .empty
+    .empty)
+    .empty)
+    (.node 19246333 1259
+    .empty
+    .empty)))
+
+private def compositeTree52 : CompositeWitnessTree :=
+  (.node 19541887 2357
+    (.node 19396963 61
+    (.node 19395407 2683
+    (.node 19304287 761
+    .empty
+    .empty)
+    .empty)
+    (.node 19541503 3203
+    (.node 19540351 373
+    .empty
+    .empty)
+    .empty))
+    (.node 19546607 3847
+    (.node 19546507 1733
+    (.node 19544047 79
+    .empty
+    .empty)
+    .empty)
+    (.node 19546777 683
+    .empty
+    .empty)))
+
+private def compositeTree53 : CompositeWitnessTree :=
+  (.node 20217853 67
+    (.node 20047711 61
+    (.node 19799047 181
+    (.node 19787623 139
+    .empty
+    .empty)
+    .empty)
+    (.node 20091583 1609
+    (.node 20090383 113
+    .empty
+    .empty)
+    .empty))
+    (.node 20250623 79
+    (.node 20248573 107
+    (.node 20219977 53
+    .empty
+    .empty)
+    .empty)
+    (.node 20368807 79
+    .empty
+    .empty)))
+
+private def compositeTree54 : CompositeWitnessTree :=
+  (.node 21173821 127
+    (.node 20888191 4283
+    (.node 20883601 557
+    (.node 20720443 107
+    .empty
+    .empty)
+    .empty)
+    (.node 20890921 73
+    .empty
+    .empty))
+    (.node 21375421 563
+    (.node 21369727 2551
+    (.node 21173863 163
+    .empty
+    .empty)
+    .empty)
+    (.node 21450271 83
+    .empty
+    .empty)))
+
+private def compositeTree55 : CompositeWitnessTree :=
+  (.node 24341503 131
+    (.node 23414527 101
+    (.node 23068627 149
+    (.node 22378183 1013
+    .empty
+    .empty)
+    .empty)
+    (.node 24112831 67
+    (.node 23414591 239
+    .empty
+    .empty)
+    .empty))
+    (.node 24608767 89
+    (.node 24568447 79
+    (.node 24416383 59
+    .empty
+    .empty)
+    .empty)
+    (.node 24948733 941
+    .empty
+    .empty)))
+
+private def compositeTree56 : CompositeWitnessTree :=
+  (.node 25162751 787
+    (.node 25161151 2027
+    (.node 25160671 2531
+    (.node 25069567 1307
+    .empty
+    .empty)
+    .empty)
+    (.node 25162727 113
+    (.node 25162723 227
+    .empty
+    .empty)
+    .empty))
+    (.node 26058751 181
+    (.node 25713151 83
+    (.node 25165631 233
+    .empty
+    .empty)
+    .empty)
+    (.node 26076097 61
+    .empty
+    .empty)))
+
+private def compositeTree57 : CompositeWitnessTree :=
+  (.node 27259543 53
+    (.node 27000703 157
+    (.node 26968063 643
+    (.node 26557477 241
+    .empty
+    .empty)
+    .empty)
+    (.node 27211727 1621
+    (.node 27152407 353
+    .empty
+    .empty)
+    .empty))
+    (.node 27431647 137
+    (.node 27262897 59
+    (.node 27259621 4007
+    .empty
+    .empty)
+    .empty)
+    (.node 27526207 79
+    .empty
+    .empty)))
+
+private def compositeTree58 : CompositeWitnessTree :=
+  (.node 28103743 2111
+    (.node 27809791 191
+    (.node 27666607 1163
+    (.node 27592273 1171
+    .empty
+    .empty)
+    .empty)
+    (.node 27885271 257
+    .empty
+    .empty))
+    (.node 28869887 269
+    (.node 28867583 3391
+    (.node 28444903 59
+    .empty
+    .empty)
+    .empty)
+    (.node 28870507 61
+    .empty
+    .empty)))
+
+private def compositeTree59 : CompositeWitnessTree :=
+  (.node 30974623 2887
+    (.node 30797791 97
+    (.node 29097983 877
+    (.node 28946431 1129
+    .empty
+    .empty)
+    .empty)
+    (.node 30972511 53
+    (.node 30970657 2801
+    .empty
+    .empty)
+    .empty))
+    (.node 31215607 349
+    (.node 31096831 5087
+    (.node 31092223 1307
+    .empty
+    .empty)
+    .empty)
+    (.node 31219711 107
+    .empty
+    .empty)))
+
+private def compositeTree60 : CompositeWitnessTree :=
+  (.node 33062023 877
+    (.node 31522807 101
+    (.node 31519231 467
+    (.node 31457423 131
+    .empty
+    .empty)
+    .empty)
+    (.node 32269591 103
+    (.node 32060983 251
+    .empty
+    .empty)
+    .empty))
+    (.node 33546263 3803
+    (.node 33304861 127
+    (.node 33288223 887
+    .empty
+    .empty)
+    .empty)
+    (.node 33550207 761
+    .empty
+    .empty)))
+
+private def compositeTree61 : CompositeWitnessTree :=
+  (.node 33816317 257
+    (.node 33677311 191
+    (.node 33562883 4567
+    (.node 33552383 643
+    .empty
+    .empty)
+    .empty)
+    (.node 33812447 5261
+    (.node 33810383 109
+    .empty
+    .empty)
+    .empty))
+    (.node 35840767 787
+    (.node 35450647 953
+    (.node 35405311 617
+    .empty
+    .empty)
+    .empty)
+    (.node 35955223 2251
+    .empty
+    .empty)))
+
+private def compositeTree62 : CompositeWitnessTree :=
+  (.node 37187377 1823
+    (.node 36634111 439
+    (.node 36627967 59
+    (.node 36627901 3259
+    .empty
+    .empty)
+    .empty)
+    (.node 37181047 67
+    .empty
+    .empty))
+    (.node 37969951 257
+    (.node 37480447 379
+    (.node 37465633 5693
+    .empty
+    .empty)
+    .empty)
+    (.node 37971943 173
+    .empty
+    .empty)))
+
+private def compositeTree63 : CompositeWitnessTree :=
+  (.node 38704927 61
+    (.node 38492647 61
+    (.node 38488063 257
+    (.node 38470051 73
+    .empty
+    .empty)
+    .empty)
+    (.node 38608567 181
+    (.node 38494207 211
+    .empty
+    .empty)
+    .empty))
+    (.node 38797237 73
+    (.node 38792353 151
+    (.node 38705287 1381
+    .empty
+    .empty)
+    .empty)
+    (.node 39088121 269
+    .empty
+    .empty)))
+
+private def compositeTree64 : CompositeWitnessTree :=
+  (.node 40414393 193
+    (.node 39534883 131
+    (.node 39099391 67
+    (.node 39094711 593
+    .empty
+    .empty)
+    .empty)
+    (.node 40083391 557
+    .empty
+    .empty))
+    (.node 40440247 2633
+    (.node 40435711 97
+    (.node 40428307 599
+    .empty
+    .empty)
+    .empty)
+    (.node 40496297 1913
+    .empty
+    .empty)))
+
+private def compositeTree65 : CompositeWitnessTree :=
+  (.node 41779831 3529
+    (.node 40737943 67
+    (.node 40501247 2963
+    (.node 40500727 59
+    .empty
+    .empty)
+    .empty)
+    (.node 41714303 937
+    (.node 40787941 101
+    .empty
+    .empty)
+    .empty))
+    (.node 42739447 857
+    (.node 42405553 61
+    (.node 42346963 251
+    .empty
+    .empty)
+    .empty)
+    (.node 44736511 2731
+    .empty
+    .empty)))
+
+private def compositeTree66 : CompositeWitnessTree :=
+  (.node 46829567 367
+    (.node 46725001 199
+    (.node 46360333 4297
+    (.node 46131703 1867
+    .empty
+    .empty)
+    .empty)
+    (.node 46829183 337
+    .empty
+    .empty))
+    (.node 47825143 2213
+    (.node 47641591 113
+    (.node 47200927 607
+    .empty
+    .empty)
+    .empty)
+    (.node 48103423 71
+    .empty
+    .empty)))
+
+private def compositeTree67 : CompositeWitnessTree :=
+  (.node 28870591 103
+    (.node 22075783 2543
+    (.node 19549951 53
+    (.node 19254127 2099
+    compositeTree51
+    compositeTree52)
+    (.node 20369023 137
+    compositeTree53
+    compositeTree54))
+    (.node 26309887 347
+    (.node 25068541 89
+    compositeTree55
+    compositeTree56)
+    (.node 27578833 3571
+    compositeTree57
+    compositeTree58)))
+    (.node 38403613 157
+    (.node 33552223 569
+    (.node 31457417 409
+    compositeTree59
+    compositeTree60)
+    (.node 36231751 5927
+    compositeTree61
+    compositeTree62))
+    (.node 40500223 239
+    (.node 39094567 67
+    compositeTree63
+    compositeTree64)
+    (.node 45088423 1213
+    compositeTree65
+    compositeTree66))))
+
+private def compositeTree68 : CompositeWitnessTree :=
+  (.node 49283071 3659
+    (.node 48288391 2069
+    (.node 48234127 6451
+    (.node 48195841 73
+    .empty
+    .empty)
+    .empty)
+    (.node 48472351 173
+    (.node 48470423 83
+    .empty
+    .empty)
+    .empty))
+    (.node 50139007 53
+    (.node 49897213 1499
+    (.node 49808383 83
+    .empty
+    .empty)
+    .empty)
+    (.node 50143231 233
+    .empty
+    .empty)))
+
+private def compositeTree69 : CompositeWitnessTree :=
+  (.node 50331251 2707
+    (.node 50323453 197
+    (.node 50323423 4099
+    (.node 50321407 2213
+    .empty
+    .empty)
+    .empty)
+    (.node 50325503 1201
+    (.node 50325427 61
+    .empty
+    .empty)
+    .empty))
+    (.node 50331583 1289
+    (.node 50331503 53
+    (.node 50331263 97
+    .empty
+    .empty)
+    .empty)
+    (.node 50331647 6563
+    .empty
+    .empty)))
+
+private def compositeTree70 : CompositeWitnessTree :=
+  (.node 53576671 71
+    (.node 53114917 1283
+    (.node 52124287 359
+    (.node 52114423 53
+    .empty
+    .empty)
+    .empty)
+    (.node 53533021 53
+    (.node 53514751 61
+    .empty
+    .empty)
+    .empty))
+    (.node 53844481 1123
+    (.node 53579521 443
+    (.node 53576701 3389
+    .empty
+    .empty)
+    .empty)
+    (.node 54419251 997
+    .empty
+    .empty)))
+
+private def compositeTree71 : CompositeWitnessTree :=
+  (.node 55179181 1753
+    (.node 54547621 1487
+    (.node 54423547 59
+    (.node 54423293 149
+    .empty
+    .empty)
+    .empty)
+    (.node 55157671 4993
+    .empty
+    .empty))
+    (.node 56213503 1867
+    (.node 55614847 241
+    (.node 55326223 53
+    .empty
+    .empty)
+    .empty)
+    (.node 56463853 109
+    .empty
+    .empty)))
+
+private def compositeTree72 : CompositeWitnessTree :=
+  (.node 58062331 829
+    (.node 57739007 2671
+    (.node 57608723 83
+    (.node 56889823 863
+    .empty
+    .empty)
+    .empty)
+    (.node 58060927 67
+    (.node 57739771 239
+    .empty
+    .empty)
+    .empty))
+    (.node 58191871 383
+    (.node 58188863 4289
+    (.node 58185727 5233
+    .empty
+    .empty)
+    .empty)
+    (.node 58195967 197
+    .empty
+    .empty)))
+
+private def compositeTree73 : CompositeWitnessTree :=
+  (.node 62430847 1567
+    (.node 62185471 241
+    (.node 61704421 1447
+    (.node 61595647 233
+    .empty
+    .empty)
+    .empty)
+    (.node 62193247 593
+    (.node 62187007 109
+    .empty
+    .empty)
+    .empty))
+    (.node 62438911 229
+    (.node 62434663 179
+    (.node 62431231 101
+    .empty
+    .empty)
+    .empty)
+    (.node 62920867 3011
+    .empty
+    .empty)))
+
+private def compositeTree74 : CompositeWitnessTree :=
+  (.node 67092527 67
+    (.node 66576193 61
+    (.node 64638943 3517
+    (.node 64550911 113
+    .empty
+    .empty)
+    .empty)
+    (.node 67092503 1279
+    (.node 66609001 229
+    .empty
+    .empty)
+    .empty))
+    (.node 67104727 71
+    (.node 67104671 1187
+    (.node 67096573 397
+    .empty
+    .empty)
+    .empty)
+    (.node 67104761 5939
+    .empty
+    .empty)))
+
+private def compositeTree75 : CompositeWitnessTree :=
+  (.node 67632127 2843
+    (.node 67620863 461
+    (.node 67125767 5399
+    (.node 67125763 73
+    .empty
+    .empty)
+    .empty)
+    (.node 67624891 6199
+    .empty
+    .empty))
+    (.node 70796287 53
+    (.node 70258303 751
+    (.node 70252543 2609
+    .empty
+    .empty)
+    .empty)
+    (.node 70803001 887
+    .empty
+    .empty)))
+
+private def compositeTree76 : CompositeWitnessTree :=
+  (.node 72476671 103
+    (.node 72148991 307
+    (.node 72146323 647
+    (.node 71591423 2803
+    .empty
+    .empty)
+    .empty)
+    (.node 72476407 139
+    (.node 72163327 599
+    .empty
+    .empty)
+    .empty))
+    (.node 73610791 73
+    (.node 72559231 71
+    (.node 72551551 229
+    .empty
+    .empty)
+    .empty)
+    (.node 74252287 151
+    .empty
+    .empty)))
+
+private def compositeTree77 : CompositeWitnessTree :=
+  (.node 74960383 3361
+    (.node 74841847 83
+    (.node 74375263 8263
+    (.node 74362111 61
+    .empty
+    .empty)
+    .empty)
+    (.node 74850361 137
+    (.node 74842111 101
+    .empty
+    .empty)
+    .empty))
+    (.node 76545463 4987
+    (.node 75943927 439
+    (.node 74964991 113
+    .empty
+    .empty)
+    .empty)
+    (.node 76545901 97
+    .empty
+    .empty)))
+
+private def compositeTree78 : CompositeWitnessTree :=
+  (.node 77621503 4253
+    (.node 77416447 5381
+    (.node 77016487 3137
+    (.node 76986367 163
+    .empty
+    .empty)
+    .empty)
+    (.node 77594623 61
+    (.node 77480503 2399
+    .empty
+    .empty)
+    .empty))
+    (.node 78181591 3413
+    (.node 78176243 8263
+    (.node 78061567 317
+    .empty
+    .empty)
+    .empty)
+    (.node 78186431 73
+    .empty
+    .empty)))
+
+private def compositeTree79 : CompositeWitnessTree :=
+  (.node 79196191 641
+    (.node 79069183 4999
+    (.node 78187111 233
+    (.node 78186623 59
+    .empty
+    .empty)
+    .empty)
+    (.node 79142911 79
+    .empty
+    .empty))
+    (.node 80881663 67
+    (.node 80790727 1733
+    (.node 79209343 67
+    .empty
+    .empty)
+    .empty)
+    (.node 80996351 173
+    .empty
+    .empty)))
+
+private def compositeTree80 : CompositeWitnessTree :=
+  (.node 83428607 643
+    (.node 83236561 277
+    (.node 82777361 53
+    (.node 81475783 919
+    .empty
+    .empty)
+    .empty)
+    (.node 83423503 859
+    (.node 83247277 79
+    .empty
+    .empty)
+    .empty))
+    (.node 85775071 409
+    (.node 84693883 167
+    (.node 83769877 181
+    .empty
+    .empty)
+    .empty)
+    (.node 89146501 1153
+    .empty
+    .empty)))
+
+private def compositeTree81 : CompositeWitnessTree :=
+  (.node 90177277 113
+    (.node 89511943 73
+    (.node 89462101 211
+    (.node 89456767 1033
+    .empty
+    .empty)
+    .empty)
+    (.node 90166441 2137
+    (.node 89512693 131
+    .empty
+    .empty)
+    .empty))
+    (.node 93646831 499
+    (.node 92273983 683
+    (.node 92263333 149
+    .empty
+    .empty)
+    .empty)
+    (.node 93646843 223
+    .empty
+    .empty)))
+
+private def compositeTree82 : CompositeWitnessTree :=
+  (.node 96468991 83
+    (.node 94401511 193
+    (.node 93658351 9043
+    (.node 93657847 2477
+    .empty
+    .empty)
+    .empty)
+    (.node 96468247 1789
+    (.node 96456847 1013
+    .empty
+    .empty)
+    .empty))
+    (.node 96951853 113
+    (.node 96950207 311
+    (.node 96940847 89
+    .empty
+    .empty)
+    .empty)
+    (.node 96958447 67
+    .empty
+    .empty)))
+
+private def compositeTree83 : CompositeWitnessTree :=
+  (.node 100277887 1777
+    (.node 98565391 487
+    (.node 98553547 167
+    (.node 97499071 8629
+    .empty
+    .empty)
+    .empty)
+    (.node 100274221 2971
+    .empty
+    .empty))
+    (.node 100650463 4451
+    (.node 100640767 67
+    (.node 100401151 131
+    .empty
+    .empty)
+    .empty)
+    (.node 100650911 5821
+    .empty
+    .empty)))
+
+private def compositeTree84 : CompositeWitnessTree :=
+  (.node 71591231 5527
+    (.node 56889487 3671
+    (.node 51423871 97
+    (.node 50200063 53
+    compositeTree68
+    compositeTree69)
+    (.node 54421903 5879
+    compositeTree70
+    compositeTree71))
+    (.node 64133983 3391
+    (.node 61595353 3583
+    compositeTree72
+    compositeTree73)
+    (.node 67121363 631
+    compositeTree74
+    compositeTree75)))
+    (.node 81475231 443
+    (.node 76975543 211
+    (.node 74257153 4217
+    compositeTree76
+    compositeTree77)
+    (.node 78186607 53
+    compositeTree78
+    compositeTree79))
+    (.node 93649663 197
+    (.node 89456701 7951
+    compositeTree80
+    compositeTree81)
+    (.node 97062463 269
+    compositeTree82
+    compositeTree83))))
+
+private def compositeTree85 : CompositeWitnessTree :=
+  (.node 106249063 8237
+    (.node 104248831 977
+    (.node 103453183 463
+    (.node 103434313 223
+    .empty
+    .empty)
+    .empty)
+    (.node 106229797 487
+    (.node 105237967 449
+    .empty
+    .empty)
+    .empty))
+    (.node 108838823 61
+    (.node 107065957 1877
+    (.node 106594303 1873
+    .empty
+    .empty)
+    .empty)
+    (.node 108838843 4673
+    .empty
+    .empty)))
+
+private def compositeTree86 : CompositeWitnessTree :=
+  (.node 112072991 83
+    (.node 110010367 389
+    (.node 109735201 6829
+    (.node 109101127 613
+    .empty
+    .empty)
+    .empty)
+    (.node 110592721 283
+    (.node 110098063 313
+    .empty
+    .empty)
+    .empty))
+    (.node 114220291 1021
+    (.node 113779711 53
+    (.node 113767903 193
+    .empty
+    .empty)
+    .empty)
+    (.node 115177291 3257
+    .empty
+    .empty)))
+
+private def compositeTree87 : CompositeWitnessTree :=
+  (.node 116377727 67
+    (.node 116088757 1181
+    (.node 115479523 179
+    (.node 115477931 107
+    .empty
+    .empty)
+    .empty)
+    (.node 116377061 887
+    (.node 116124563 113
+    .empty
+    .empty)
+    .empty))
+    (.node 123882631 1283
+    (.node 122222263 6653
+    (.node 116383711 1213
+    .empty
+    .empty)
+    .empty)
+    (.node 123890047 89
+    .empty
+    .empty)))
+
+private def compositeTree88 : CompositeWitnessTree :=
+  (.node 124863601 53
+    (.node 124847221 577
+    (.node 124387327 883
+    (.node 123903223 6827
+    .empty
+    .empty)
+    .empty)
+    (.node 124861951 4723
+    .empty
+    .empty))
+    (.node 125574373 131
+    (.node 124878847 71
+    (.node 124878253 73
+    .empty
+    .empty)
+    .empty)
+    (.node 125581711 263
+    .empty
+    .empty)))
+
+private def compositeTree89 : CompositeWitnessTree :=
+  (.node 134216671 229
+    (.node 133168897 109
+    (.node 128244223 3821
+    (.node 125837983 6829
+    .empty
+    .empty)
+    .empty)
+    (.node 134193151 1381
+    (.node 134185003 131
+    .empty
+    .empty)
+    .empty))
+    (.node 135238783 6133
+    (.node 135233023 1277
+    (.node 134709247 2749
+    .empty
+    .empty)
+    .empty)
+    (.node 135241723 71
+    .empty
+    .empty)))
+
+private def compositeTree90 : CompositeWitnessTree :=
+  (.node 141592543 293
+    (.node 135266303 127
+    (.node 135265271 6101
+    (.node 135249017 61
+    .empty
+    .empty)
+    .empty)
+    (.node 140516863 991
+    (.node 140486383 73
+    .empty
+    .empty)
+    .empty))
+    (.node 143182463 103
+    (.node 141621247 53
+    (.node 141606007 3539
+    .empty
+    .empty)
+    .empty)
+    (.node 144293887 107
+    .empty
+    .empty)))
+
+private def compositeTree91 : CompositeWitnessTree :=
+  (.node 148503871 269
+    (.node 144326647 9403
+    (.node 144326563 229
+    (.node 144310267 2239
+    .empty
+    .empty)
+    .empty)
+    (.node 145111753 1289
+    (.node 145092097 6229
+    .empty
+    .empty)
+    .empty))
+    (.node 149683081 61
+    (.node 148749511 3623
+    (.node 148709887 61
+    .empty
+    .empty)
+    .empty)
+    (.node 149683711 739
+    .empty
+    .empty)))
+
+private def compositeTree92 : CompositeWitnessTree :=
+  (.node 155163263 4423
+    (.node 153951103 829
+    (.node 153941653 127
+    (.node 153623263 409
+    .empty
+    .empty)
+    .empty)
+    (.node 153972703 3701
+    .empty
+    .empty))
+    (.node 155188951 67
+    (.node 155188063 157
+    (.node 155170153 61
+    .empty
+    .empty)
+    .empty)
+    (.node 156121087 2683
+    .empty
+    .empty)))
+
+private def compositeTree93 : CompositeWitnessTree :=
+  (.node 158109157 229
+    (.node 156378253 107
+    (.node 156373247 317
+    (.node 156372863 991
+    .empty
+    .empty)
+    .empty)
+    (.node 156760441 10061
+    (.node 156396853 79
+    .empty
+    .empty)
+    .empty))
+    (.node 160333567 683
+    (.node 159382297 9967
+    (.node 158159383 241
+    .empty
+    .empty)
+    .empty)
+    (.node 161644543 239
+    .empty
+    .empty)))
+
+private def compositeTree94 : CompositeWitnessTree :=
+  (.node 165553643 191
+    (.node 161985211 229
+    (.node 161985191 9199
+    (.node 161984597 541
+    .empty
+    .empty)
+    .empty)
+    (.node 162951541 127
+    (.node 162004223 2341
+    .empty
+    .empty)
+    .empty))
+    (.node 166849783 1583
+    (.node 165555167 73
+    (.node 165554723 1259
+    .empty
+    .empty)
+    .empty)
+    (.node 166857727 53
+    .empty
+    .empty)))
+
+private def compositeTree95 : CompositeWitnessTree :=
+  (.node 178913341 617
+    (.node 170957791 1571
+    (.node 167119327 719
+    (.node 166858751 967
+    .empty
+    .empty)
+    .empty)
+    (.node 178913311 59
+    (.node 178305703 101
+    .empty
+    .empty)
+    .empty))
+    (.node 178990303 89
+    (.node 178945783 113
+    (.node 178913407 89
+    .empty
+    .empty)
+    .empty)
+    (.node 179010217 317
+    .empty
+    .empty)))
+
+private def compositeTree96 : CompositeWitnessTree :=
+  (.node 187315903 103
+    (.node 186805951 127
+    (.node 185836051 12433
+    (.node 184548841 317
+    .empty
+    .empty)
+    .empty)
+    (.node 186901471 821
+    .empty
+    .empty))
+    (.node 192389473 1493
+    (.node 192380107 157
+    (.node 190909951 227
+    .empty
+    .empty)
+    .empty)
+    (.node 192401947 223
+    .empty
+    .empty)))
+
+private def compositeTree97 : CompositeWitnessTree :=
+  (.node 194999551 373
+    (.node 193900403 1289
+    (.node 193897663 71
+    (.node 193880227 1811
+    .empty
+    .empty)
+    .empty)
+    (.node 193916927 113
+    (.node 193916543 73
+    .empty
+    .empty)
+    .empty))
+    (.node 199753727 109
+    (.node 199752197 97
+    (.node 197131723 83
+    .empty
+    .empty)
+    .empty)
+    (.node 200536201 677
+    .empty
+    .empty)))
+
+private def compositeTree98 : CompositeWitnessTree :=
+  (.node 206884351 379
+    (.node 201301823 1319
+    (.node 201300863 3089
+    (.node 200572927 11813
+    .empty
+    .empty)
+    .empty)
+    (.node 206841343 109
+    (.node 201326591 1223
+    .empty
+    .empty)
+    .empty))
+    (.node 208469983 811
+    (.node 208056703 1499
+    (.node 206906071 199
+    .empty
+    .empty)
+    .empty)
+    (.node 208497151 619
+    .empty
+    .empty)))
+
+private def compositeTree99 : CompositeWitnessTree :=
+  (.node 215744383 101
+    (.node 214310911 1531
+    (.node 213254143 59
+    (.node 210501631 317
+    .empty
+    .empty)
+    .empty)
+    (.node 215366167 7817
+    (.node 214318087 13963
+    .empty
+    .empty)
+    .empty))
+    (.node 217694143 83
+    (.node 217677007 103
+    (.node 217654607 167
+    .empty
+    .empty)
+    .empty)
+    (.node 218063863 2503
+    .empty
+    .empty)))
+
+private def compositeTree100 : CompositeWitnessTree :=
+  (.node 228278143 379
+    (.node 224145967 101
+    (.node 221182501 2113
+    (.node 220020727 89
+    .empty
+    .empty)
+    .empty)
+    (.node 224829823 67
+    .empty
+    .empty))
+    (.node 230940623 409
+    (.node 230729503 4253
+    (.node 230434277 269
+    .empty
+    .empty)
+    .empty)
+    (.node 230956031 59
+    .empty
+    .empty)))
+
+private def compositeTree101 : CompositeWitnessTree :=
+  (.node 156372847 281
+    (.node 125837951 139
+    (.node 115217447 2633
+    (.node 108846587 7829
+    compositeTree85
+    compositeTree86)
+    (.node 123896053 373
+    compositeTree87
+    compositeTree88))
+    (.node 144295807 11171
+    (.node 135241727 101
+    compositeTree89
+    compositeTree90)
+    (.node 151879807 313
+    compositeTree91
+    compositeTree92)))
+    (.node 192936511 347
+    (.node 166858687 5087
+    (.node 161978623 457
+    compositeTree93
+    compositeTree94)
+    (.node 180332023 53
+    compositeTree95
+    compositeTree96))
+    (.node 209790463 631
+    (.node 200556541 331
+    compositeTree97
+    compositeTree98)
+    (.node 218076871 1307
+    compositeTree99
+    compositeTree100))))
+
+private def compositeTree102 : CompositeWitnessTree :=
+  (.node 232783427 3529
+    (.node 232249327 89
+    (.node 232229467 251
+    (.node 232216177 1297
+    .empty
+    .empty)
+    .empty)
+    (.node 232767487 10223
+    (.node 232754567 109
+    .empty
+    .empty)
+    .empty))
+    (.node 247779967 101
+    (.node 247761301 79
+    (.node 240534001 14411
+    .empty
+    .empty)
+    .empty)
+    (.node 247787593 331
+    .empty
+    .empty)))
+
+private def compositeTree103 : CompositeWitnessTree :=
+  (.node 251675903 1399
+    (.node 249738751 149
+    (.node 249724927 1367
+    (.node 249708541 983
+    .empty
+    .empty)
+    .empty)
+    (.node 251629823 67
+    (.node 249756511 53
+    .empty
+    .empty)
+    .empty))
+    (.node 258555391 211
+    (.node 258524341 1237
+    (.node 252522481 6247
+    .empty
+    .empty)
+    .empty)
+    (.node 259213183 2503
+    .empty
+    .empty)))
+
+private def compositeTree104 : CompositeWitnessTree :=
+  (.node 268419071 3739
+    (.node 268369967 181
+    (.node 268353031 2707
+    (.node 266436007 89
+    .empty
+    .empty)
+    .empty)
+    (.node 268370303 10159
+    (.node 268370111 53
+    .empty
+    .empty)
+    .empty))
+    (.node 269779063 53
+    (.node 268535831 14173
+    (.node 268534633 10133
+    .empty
+    .empty)
+    .empty)
+    (.node 269825341 1523
+    .empty
+    .empty)))
+
+private def compositeTree105 : CompositeWitnessTree :=
+  (.node 274169143 7349
+    (.node 270532607 83
+    (.node 270499577 2647
+    (.node 270450437 83
+    .empty
+    .empty)
+    .empty)
+    (.node 272060413 269
+    .empty
+    .empty))
+    (.node 286333183 14683
+    (.node 283246591 113
+    (.node 281009023 1051
+    .empty
+    .empty)
+    .empty)
+    (.node 286364227 1223
+    .empty
+    .empty)))
+
+private def compositeTree106 : CompositeWitnessTree :=
+  (.node 299843581 89
+    (.node 288653311 59
+    (.node 288591871 4783
+    (.node 288579583 193
+    .empty
+    .empty)
+    .empty)
+    (.node 299714647 8923
+    (.node 290206141 137
+    .empty
+    .empty)
+    .empty))
+    (.node 307245703 157
+    (.node 306182143 839
+    (.node 306146377 14447
+    .empty
+    .empty)
+    .empty)
+    (.node 307246273 10009
+    .empty
+    .empty)))
+
+private def compositeTree107 : CompositeWitnessTree :=
+  (.node 312240127 2339
+    (.node 309665527 2347
+    (.node 309642271 53
+    (.node 308065951 79
+    .empty
+    .empty)
+    .empty)
+    (.node 310302401 101
+    (.node 309665791 131
+    .empty
+    .empty)
+    .empty))
+    (.node 312745687 599
+    (.node 312705023 277
+    (.node 312664063 223
+    .empty
+    .empty)
+    .empty)
+    (.node 312746431 607
+    .empty
+    .empty)))
+
+private def compositeTree108 : CompositeWitnessTree :=
+  (.node 323984383 3727
+    (.node 323078143 61
+    (.node 321446143 13267
+    (.node 316601983 127
+    .empty
+    .empty)
+    .empty)
+    (.node 323968783 2539
+    (.node 323521837 15919
+    .empty
+    .empty)
+    .empty))
+    (.node 324005887 16787
+    (.node 324005881 3847
+    (.node 323985407 107
+    .empty
+    .empty)
+    .empty)
+    (.node 326303743 3517
+    .empty
+    .empty)))
+
+private def compositeTree109 : CompositeWitnessTree :=
+  (.node 357826561 491
+    (.node 338774893 149
+    (.node 334246903 3389
+    (.node 334238623 97
+    .empty
+    .empty)
+    .empty)
+    (.node 342006751 1777
+    .empty
+    .empty))
+    (.node 360710143 139
+    (.node 358001893 2087
+    (.node 357892063 61
+    .empty
+    .empty)
+    .empty)
+    (.node 370882417 173
+    .empty
+    .empty)))
+
+private def compositeTree110 : CompositeWitnessTree :=
+  (.node 382857247 1217
+    (.node 374635903 127
+    (.node 374633341 101
+    (.node 374587391 5623
+    .empty
+    .empty)
+    .empty)
+    (.node 377538817 59
+    (.node 374636543 15173
+    .empty
+    .empty)
+    .empty))
+    (.node 385826647 61
+    (.node 385805311 2473
+    (.node 384778213 487
+    .empty
+    .empty)
+    .empty)
+    (.node 385827391 103
+    .empty
+    .empty)))
+
+private def compositeTree111 : CompositeWitnessTree :=
+  (.node 387827983 191
+    (.node 387778471 131
+    (.node 387763391 401
+    (.node 385875967 263
+    .empty
+    .empty)
+    .empty)
+    (.node 387800143 8123
+    (.node 387789823 373
+    .empty
+    .empty)
+    .empty))
+    (.node 389998927 1709
+    (.node 389464063 1601
+    (.node 387833023 409
+    .empty
+    .empty)
+    .empty)
+    (.node 390662143 7841
+    .empty
+    .empty)))
+
+private def compositeTree112 : CompositeWitnessTree :=
+  (.node 401111551 2269
+    (.node 399434303 17597
+    (.node 398934463 313
+    (.node 394264063 367
+    .empty
+    .empty)
+    .empty)
+    (.node 401096671 1009
+    (.node 399504407 53
+    .empty
+    .empty)
+    .empty))
+    (.node 402602491 1321
+    (.node 401604607 127
+    (.node 401145343 97
+    .empty
+    .empty)
+    .empty)
+    (.node 402603583 71
+    .empty
+    .empty)))
+
+private def compositeTree113 : CompositeWitnessTree :=
+  (.node 413737033 1693
+    (.node 411336703 157
+    (.node 402652391 2551
+    (.node 402652031 967
+    .empty
+    .empty)
+    .empty)
+    (.node 411390943 229
+    .empty
+    .empty))
+    (.node 413796223 6151
+    (.node 413768617 67
+    (.node 413743933 619
+    .empty
+    .empty)
+    .empty)
+    (.node 416841727 9437
+    .empty
+    .empty)))
+
+private def compositeTree114 : CompositeWitnessTree :=
+  (.node 428638207 317
+    (.node 420066001 1493
+    (.node 417217153 191
+    (.node 417189217 3571
+    .empty
+    .empty)
+    .empty)
+    (.node 424995847 71
+    (.node 424919647 163
+    .empty
+    .empty)
+    .empty))
+    (.node 435309283 389
+    (.node 432012487 53
+    (.node 431980543 71
+    .empty
+    .empty)
+    .empty)
+    (.node 435309311 149
+    .empty
+    .empty)))
+
+private def compositeTree115 : CompositeWitnessTree :=
+  (.node 438896767 131
+    (.node 436934143 719
+    (.node 436404511 103
+    (.node 436127743 409
+    .empty
+    .empty)
+    .empty)
+    (.node 438466183 16097
+    (.node 438298813 1433
+    .empty
+    .empty)
+    .empty))
+    (.node 444849151 71
+    (.node 441479263 541
+    (.node 438940807 4951
+    .empty
+    .empty)
+    .empty)
+    (.node 446164351 223
+    .empty
+    .empty)))
+
+private def compositeTree116 : CompositeWitnessTree :=
+  (.node 465508543 853
+    (.node 464350591 59
+    (.node 461911721 2749
+    (.node 455118847 7247
+    .empty
+    .empty)
+    .empty)
+    (.node 465477631 4871
+    (.node 464694751 967
+    .empty
+    .empty)
+    .empty))
+    (.node 465534847 1181
+    (.node 465510467 233
+    (.node 465509111 97
+    .empty
+    .empty)
+    .empty)
+    (.node 465566411 1153
+    .empty
+    .empty)))
+
+private def compositeTree117 : CompositeWitnessTree :=
+  (.node 503326391 19219
+    (.node 499511293 199
+    (.node 499454341 709
+    (.node 499371391 479
+    .empty
+    .empty)
+    .empty)
+    (.node 503318687 53
+    .empty
+    .empty))
+    (.node 517067743 67
+    (.node 517017847 109
+    (.node 513071617 101
+    .empty
+    .empty)
+    .empty)
+    (.node 517111807 6961
+    .empty
+    .empty)))
+
+private def compositeTree118 : CompositeWitnessTree :=
+  (.node 371660923 1559
+    (.node 286364543 353
+    (.node 266337541 131
+    (.node 248741887 3931
+    compositeTree102
+    compositeTree103)
+    (.node 270270463 163
+    compositeTree104
+    compositeTree105))
+    (.node 313979437 1301
+    (.node 307953661 10771
+    compositeTree106
+    compositeTree107)
+    (.node 333754207 3301
+    compositeTree108
+    compositeTree109)))
+    (.node 417067921 7331
+    (.node 391184383 8819
+    (.node 385872931 233
+    compositeTree110
+    compositeTree111)
+    (.node 402604031 103
+    compositeTree112
+    compositeTree113))
+    (.node 449705023 173
+    (.node 435317551 109
+    compositeTree114
+    compositeTree115)
+    (.node 495530527 769
+    compositeTree116
+    compositeTree117))))
+
+private def compositeTree119 : CompositeWitnessTree :=
+  (.node 537072203 353
+    (.node 536803327 5197
+    (.node 536740223 6011
+    (.node 518520823 107
+    .empty
+    .empty)
+    .empty)
+    (.node 537006143 107
+    (.node 536870911 233
+    .empty
+    .empty)
+    .empty))
+    (.node 540943783 109
+    (.node 539655847 7057
+    (.node 537358333 61
+    .empty
+    .empty)
+    .empty)
+    (.node 540966143 113
+    .empty
+    .empty)))
+
+private def compositeTree120 : CompositeWitnessTree :=
+  (.node 544120831 5903
+    (.node 541064011 107
+    (.node 541048831 97
+    (.node 540999167 97
+    .empty
+    .empty)
+    .empty)
+    (.node 541064527 8233
+    (.node 541064191 131
+    .empty
+    .empty)
+    .empty))
+    (.node 562835551 661
+    (.node 560050807 131
+    (.node 557629543 67
+    .empty
+    .empty)
+    .empty)
+    (.node 564321607 59
+    .empty
+    .empty)))
+
+private def compositeTree121 : CompositeWitnessTree :=
+  (.node 572729063 16561
+    (.node 567210367 179
+    (.node 566488861 83
+    (.node 566484991 15541
+    .empty
+    .empty)
+    .empty)
+    (.node 567279487 79
+    (.node 567271423 97
+    .empty
+    .empty)
+    .empty))
+    (.node 577135387 67
+    (.node 577121477 269
+    (.node 573525247 997
+    .empty
+    .empty)
+    .empty)
+    (.node 577241087 2287
+    .empty
+    .empty)))
+
+private def compositeTree122 : CompositeWitnessTree :=
+  (.node 607584253 421
+    (.node 599687167 14713
+    (.node 598734847 67
+    (.node 594839551 73
+    .empty
+    .empty)
+    .empty)
+    (.node 607551481 389
+    .empty
+    .empty))
+    (.node 615508573 197
+    (.node 614610943 4591
+    (.node 612293047 53
+    .empty
+    .empty)
+    .empty)
+    (.node 615520831 113
+    .empty
+    .empty)))
+
+private def compositeTree123 : CompositeWitnessTree :=
+  (.node 620680327 79
+    (.node 619255981 139
+    (.node 617737213 113
+    (.node 615841663 1289
+    .empty
+    .empty)
+    .empty)
+    (.node 620258887 281
+    (.node 620085541 3947
+    .empty
+    .empty)
+    .empty))
+    (.node 624480223 23041
+    (.node 623862571 709
+    (.node 621012541 89
+    .empty
+    .empty)
+    .empty)
+    (.node 624484351 97
+    .empty
+    .empty)))
+
+private def compositeTree124 : CompositeWitnessTree :=
+  (.node 633208831 1571
+    (.node 625492991 14731
+    (.node 625457773 79
+    (.node 625340413 67
+    .empty
+    .empty)
+    .empty)
+    (.node 628584493 167
+    (.node 625524733 9679
+    .empty
+    .empty)
+    .empty))
+    (.node 637534207 509
+    (.node 637532383 419
+    (.node 637417471 743
+    .empty
+    .empty)
+    .empty)
+    (.node 641334271 16477
+    .empty
+    .empty)))
+
+private def compositeTree125 : CompositeWitnessTree :=
+  (.node 668421601 263
+    (.node 648011743 347
+    (.node 648011647 14891
+    (.node 648003583 79
+    .empty
+    .empty)
+    .empty)
+    (.node 652600831 71
+    (.node 651806167 61
+    .empty
+    .empty)
+    .empty))
+    (.node 683831167 61
+    (.node 678637681 157
+    (.node 671135743 103
+    .empty
+    .empty)
+    .empty)
+    (.node 713172013 107
+    .empty
+    .empty)))
+
+private def compositeTree126 : CompositeWitnessTree :=
+  (.node 738106687 101
+    (.node 721414783 167
+    (.node 721332223 113
+    (.node 716102143 5237
+    .empty
+    .empty)
+    .empty)
+    (.node 721418911 487
+    .empty
+    .empty))
+    (.node 747600031 487
+    (.node 743344207 1063
+    (.node 743339903 197
+    .empty
+    .empty)
+    .empty)
+    (.node 747605503 6691
+    .empty
+    .empty)))
+
+private def compositeTree127 : CompositeWitnessTree :=
+  (.node 769495303 1187
+    (.node 749269523 479
+    (.node 749268943 79
+    (.node 749197237 167
+    .empty
+    .empty)
+    .empty)
+    (.node 768604741 59
+    (.node 763548637 3109
+    .empty
+    .empty)
+    .empty))
+    (.node 769652581 59
+    (.node 769607791 4603
+    (.node 769560823 11003
+    .empty
+    .empty)
+    .empty)
+    (.node 769654783 211
+    .empty
+    .empty)))
+
+private def compositeTree128 : CompositeWitnessTree :=
+  (.node 775644223 557
+    (.node 771656623 233
+    (.node 771227647 109
+    (.node 771227551 21841
+    .empty
+    .empty)
+    .empty)
+    (.node 775601663 457
+    (.node 775460747 67
+    .empty
+    .empty)
+    .empty))
+    (.node 788384767 2521
+    (.node 787349503 53
+    (.node 780048223 53
+    .empty
+    .empty)
+    .empty)
+    (.node 788432143 103
+    .empty
+    .empty)))
+
+private def compositeTree129 : CompositeWitnessTree :=
+  (.node 805125631 1493
+    (.node 802225663 71
+    (.node 802144807 89
+    (.node 798913057 2819
+    .empty
+    .empty)
+    .empty)
+    (.node 803207683 83
+    (.node 803111167 151
+    .empty
+    .empty)
+    .empty))
+    (.node 805204991 53
+    (.node 805175263 5059
+    (.node 805158911 109
+    .empty
+    .empty)
+    .empty)
+    (.node 805206847 1201
+    .empty
+    .empty)))
+
+private def compositeTree130 : CompositeWitnessTree :=
+  (.node 822781951 1669
+    (.node 805305343 211
+    (.node 805304783 113
+    (.node 805300031 3037
+    .empty
+    .empty)
+    .empty)
+    (.node 805306367 15683
+    .empty
+    .empty))
+    (.node 834434311 61
+    (.node 833873701 1373
+    (.node 832155607 89
+    .empty
+    .empty)
+    .empty)
+    (.node 841900531 233
+    .empty
+    .empty)))
+
+private def compositeTree131 : CompositeWitnessTree :=
+  (.node 864026623 6091
+    (.node 863886511 1289
+    (.node 861464671 6571
+    (.node 856530943 17957
+    .empty
+    .empty)
+    .empty)
+    (.node 864024151 271
+    (.node 863920327 149
+    .empty
+    .empty)
+    .empty))
+    (.node 872307487 229
+    (.node 868864141 8741
+    (.node 868838911 53
+    .empty
+    .empty)
+    .empty)
+    (.node 872415223 547
+    .empty
+    .empty)))
+
+private def compositeTree132 : CompositeWitnessTree :=
+  (.node 882576511 53
+    (.node 880790527 59
+    (.node 877887487 3163
+    (.node 877718791 643
+    .empty
+    .empty)
+    .empty)
+    (.node 880838653 229
+    .empty
+    .empty))
+    (.node 896583901 97
+    (.node 896583871 431
+    (.node 889905151 647
+    .empty
+    .empty)
+    .empty)
+    (.node 896700641 659
+    .empty
+    .empty)))
+
+private def compositeTree133 : CompositeWitnessTree :=
+  (.node 923823443 53
+    (.node 911165911 97
+    (.node 910230703 107
+    (.node 904432897 569
+    .empty
+    .empty)
+    .empty)
+    (.node 923686051 4423
+    (.node 921737111 313
+    .empty
+    .empty)
+    .empty))
+    (.node 923856253 5309
+    (.node 923856181 337
+    (.node 923824127 167
+    .empty
+    .empty)
+    .empty)
+    (.node 928864711 2267
+    .empty
+    .empty)))
+
+private def compositeTree134 : CompositeWitnessTree :=
+  (.node 931135483 11471
+    (.node 931018223 257
+    (.node 931016791 67
+    (.node 928996511 61
+    .empty
+    .empty)
+    .empty)
+    (.node 931128161 349
+    .empty
+    .empty))
+    (.node 985530367 109
+    (.node 977774263 53
+    (.node 957111817 67
+    .empty
+    .empty)
+    .empty)
+    (.node 991030783 233
+    .empty
+    .empty)))
+
+private def compositeTree135 : CompositeWitnessTree :=
+  (.node 747605941 4679
+    (.node 615809023 16699
+    (.node 566424031 97
+    (.node 540976801 331
+    compositeTree119
+    compositeTree120)
+    (.node 577306591 7121
+    compositeTree121
+    compositeTree122))
+    (.node 647940767 433
+    (.node 624492541 14633
+    compositeTree123
+    compositeTree124)
+    (.node 715653247 10333
+    compositeTree125
+    compositeTree126)))
+    (.node 841916407 27953
+    (.node 788529151 1171
+    (.node 771133471 109
+    compositeTree127
+    compositeTree128)
+    (.node 805206911 7681
+    compositeTree129
+    compositeTree130))
+    (.node 896763961 4651
+    (.node 872761951 103
+    compositeTree131
+    compositeTree132)
+    (.node 928992971 29851
+    compositeTree133
+    compositeTree134))))
+
+private def compositeTree136 : CompositeWitnessTree :=
+  (.node 998895613 311
+    (.node 994992127 25013
+    (.node 991150597 277
+    (.node 991120177 12539
+    .empty
+    .empty)
+    .empty)
+    (.node 998893561 1039
+    (.node 995049463 173
+    .empty
+    .empty)
+    .empty))
+    (.node 1004594893 12671
+    (.node 999026047 101
+    (.node 998954743 877
+    .empty
+    .empty)
+    .empty)
+    (.node 1006650311 79
+    .empty
+    .empty)))
+
+private def compositeTree137 : CompositeWitnessTree :=
+  (.node 1034223103 103
+    (.node 1034034241 61
+    (.node 1006733887 53
+    (.node 1006652783 1249
+    .empty
+    .empty)
+    .empty)
+    (.node 1034221567 1567
+    (.node 1034035711 59
+    .empty
+    .empty)
+    .empty))
+    (.node 1057808671 2531
+    (.node 1036148863 151
+    (.node 1034223583 173
+    .empty
+    .empty)
+    .empty)
+    (.node 1073412127 53
+    .empty
+    .empty)))
+
+private def compositeTree138 : CompositeWitnessTree :=
+  (.node 1074147343 53
+    (.node 1073733631 8941
+    (.node 1073676223 103
+    (.node 1073545183 1483
+    .empty
+    .empty)
+    .empty)
+    (.node 1074012287 1867
+    (.node 1074012223 59
+    .empty
+    .empty)
+    .empty))
+    (.node 1079301367 157
+    (.node 1077665761 71
+    (.node 1074716407 7027
+    .empty
+    .empty)
+    .empty)
+    (.node 1081065463 113
+    .empty
+    .empty)))
+
+private def compositeTree139 : CompositeWitnessTree :=
+  (.node 1115259127 263
+    (.node 1082130431 163
+    (.node 1082130271 947
+    (.node 1082097151 3019
+    .empty
+    .empty)
+    .empty)
+    (.node 1115254561 719
+    .empty
+    .empty))
+    (.node 1134404353 2633
+    (.node 1132986367 61
+    (.node 1132843741 8641
+    .empty
+    .empty)
+    .empty)
+    (.node 1134416407 4507
+    .empty
+    .empty)))
+
+private def compositeTree140 : CompositeWitnessTree :=
+  (.node 1154381791 3547
+    (.node 1149906943 269
+    (.node 1145462783 73
+    (.node 1145459647 61
+    .empty
+    .empty)
+    .empty)
+    (.node 1154294263 7237
+    (.node 1154270783 677
+    .empty
+    .empty)
+    .empty))
+    (.node 1159626751 1201
+    (.node 1154613247 3877
+    (.node 1154480707 12037
+    .empty
+    .empty)
+    .empty)
+    (.node 1160824831 127
+    .empty
+    .empty)))
+
+private def compositeTree141 : CompositeWitnessTree :=
+  (.node 1215168511 571
+    (.node 1199220247 6361
+    (.node 1188030847 1699
+    (.node 1172307967 829
+    .empty
+    .empty)
+    .empty)
+    (.node 1215102463 59
+    (.node 1199366143 241
+    .empty
+    .empty)
+    .empty))
+    (.node 1231467703 761
+    (.node 1228914913 9277
+    (.node 1224727423 359
+    .empty
+    .empty)
+    .empty)
+    (.node 1231805257 317
+    .empty
+    .empty)))
+
+private def compositeTree142 : CompositeWitnessTree :=
+  (.node 1250680831 809
+    (.node 1242025087 61
+    (.node 1241511541 67
+    (.node 1241211317 15881
+    .empty
+    .empty)
+    .empty)
+    (.node 1250582503 821
+    (.node 1248960511 83
+    .empty
+    .empty)
+    .empty))
+    (.node 1255162297 8237
+    (.node 1251175423 263
+    (.node 1250982911 647
+    .empty
+    .empty)
+    .empty)
+    (.node 1266286591 101
+    .empty
+    .empty)))
+
+private def compositeTree143 : CompositeWitnessTree :=
+  (.node 1331697361 521
+    (.node 1295941631 97
+    (.node 1293156223 977
+    (.node 1285908527 181
+    .empty
+    .empty)
+    .empty)
+    (.node 1324437791 12809
+    .empty
+    .empty))
+    (.node 1355102143 2029
+    (.node 1334857723 71
+    (.node 1331924311 127
+    .empty
+    .empty)
+    .empty)
+    (.node 1357349527 409
+    .empty
+    .empty)))
+
+private def compositeTree144 : CompositeWitnessTree :=
+  (.node 1498349311 131
+    (.node 1476383347 4451
+    (.node 1476214783 31883
+    (.node 1443204011 3889
+    .empty
+    .empty)
+    .empty)
+    (.node 1498075211 1747
+    (.node 1476383743 457
+    .empty
+    .empty)
+    .empty))
+    (.node 1527004057 593
+    (.node 1498539071 79
+    (.node 1498525663 89
+    .empty
+    .empty)
+    .empty)
+    (.node 1527283711 4987
+    .empty
+    .empty)))
+
+private def compositeTree145 : CompositeWitnessTree :=
+  (.node 1551082927 17231
+    (.node 1542267007 643
+    (.node 1542258181 61
+    (.node 1539121663 20149
+    .empty
+    .empty)
+    .empty)
+    (.node 1543491967 61
+    (.node 1543306591 2341
+    .empty
+    .empty)
+    .empty))
+    (.node 1557666043 73
+    (.node 1551332863 6421
+    (.node 1551287713 173
+    .empty
+    .empty)
+    .empty)
+    (.node 1559995711 6089
+    .empty
+    .empty)))
+
+private def compositeTree146 : CompositeWitnessTree :=
+  (.node 1598017583 307
+    (.node 1597737191 151
+    (.node 1596981247 67
+    (.node 1576856767 103
+    .empty
+    .empty)
+    .empty)
+    (.node 1597833227 151
+    (.node 1597826623 20521
+    .empty
+    .empty)
+    .empty))
+    (.node 1604571181 619
+    (.node 1604386813 103
+    (.node 1598026267 53
+    .empty
+    .empty)
+    .empty)
+    (.node 1606124287 157
+    .empty
+    .empty)))
+
+private def compositeTree147 : CompositeWitnessTree :=
+  (.node 1610414591 3929
+    (.node 1610406911 163
+    (.node 1610350591 839
+    (.node 1610317823 1663
+    .empty
+    .empty)
+    .empty)
+    (.node 1610414587 137
+    .empty
+    .empty))
+    (.node 1610608127 349
+    (.node 1610600447 1823
+    (.node 1610600423 71
+    .empty
+    .empty)
+    .empty)
+    (.node 1610609551 197
+    .empty
+    .empty)))
+
+private def compositeTree148 : CompositeWitnessTree :=
+  (.node 1667694463 947
+    (.node 1654946143 733
+    (.node 1645641721 227
+    (.node 1645373161 151
+    .empty
+    .empty)
+    .empty)
+    (.node 1655248501 73
+    (.node 1655074471 38651
+    .empty
+    .empty)
+    .empty))
+    (.node 1714140601 157
+    (.node 1668284413 59
+    (.node 1667694583 131
+    .empty
+    .empty)
+    .empty)
+    (.node 1714238887 251
+    .empty
+    .empty)))
+
+private def compositeTree149 : CompositeWitnessTree :=
+  (.node 1741236851 59
+    (.node 1727839831 9007
+    (.node 1727605783 457
+    (.node 1714454527 827
+    .empty
+    .empty)
+    .empty)
+    (.node 1737677791 83
+    (.node 1728049951 131
+    .empty
+    .empty)
+    .empty))
+    (.node 1741270183 97
+    (.node 1741237151 22277
+    (.node 1741236863 7129
+    .empty
+    .empty)
+    .empty)
+    (.node 1741518847 131
+    .empty
+    .empty)))
+
+private def compositeTree150 : CompositeWitnessTree :=
+  (.node 1765914613 167
+    (.node 1761677311 227
+    (.node 1761569023 26879
+    (.node 1751220223 53
+    .empty
+    .empty)
+    .empty)
+    (.node 1765639933 53
+    (.node 1765628191 89
+    .empty
+    .empty)
+    .empty))
+    (.node 1793401283 71
+    (.node 1779675133 1811
+    (.node 1770661807 197
+    .empty
+    .empty)
+    .empty)
+    (.node 1793527927 3119
+    .empty
+    .empty)))
+
+private def compositeTree151 : CompositeWitnessTree :=
+  (.node 1861853023 367
+    (.node 1857402103 71
+    (.node 1857076063 53
+    (.node 1847717881 23767
+    .empty
+    .empty)
+    .empty)
+    (.node 1858779007 61
+    .empty
+    .empty))
+    (.node 1862265641 223
+    (.node 1862256323 5749
+    (.node 1862036447 6361
+    .empty
+    .empty)
+    .empty)
+    (.node 1862266831 1783
+    .empty
+    .empty)))
+
+private def compositeTree152 : CompositeWitnessTree :=
+  (.node 1442663071 233
+    (.node 1145456911 109
+    (.node 1073480063 251
+    (.node 1006652561 61
+    compositeTree136
+    compositeTree137)
+    (.node 1081954303 71
+    compositeTree138
+    compositeTree139))
+    (.node 1235474431 3769
+    (.node 1172307943 61
+    compositeTree140
+    compositeTree141)
+    (.node 1275068383 113
+    compositeTree142
+    compositeTree143)))
+    (.node 1645345783 457
+    (.node 1574506783 4603
+    (.node 1536930943 59
+    compositeTree144
+    compositeTree145)
+    (.node 1606216207 1319
+    compositeTree146
+    compositeTree147))
+    (.node 1744830463 229
+    (.node 1714454263 181
+    compositeTree148
+    compositeTree149)
+    (.node 1847364097 37699
+    compositeTree150
+    compositeTree151))))
+
+private def compositeTree153 : CompositeWitnessTree :=
+  (.node 1998061567 137
+    (.node 1982300833 641
+    (.node 1982135293 1097
+    (.node 1982122111 21323
+    .empty
+    .empty)
+    .empty)
+    (.node 1997725991 1567
+    (.node 1989885943 103
+    .empty
+    .empty)
+    .empty))
+    (.node 2013407183 4021
+    (.node 2013407177 197
+    (.node 2013407167 2011
+    .empty
+    .empty)
+    .empty)
+    (.node 2056481527 109
+    .empty
+    .empty)))
+
+private def compositeTree154 : CompositeWitnessTree :=
+  (.node 2147213311 71
+    (.node 2130702367 61
+    (.node 2115617311 61
+    (.node 2068447231 61
+    .empty
+    .empty)
+    .empty)
+    (.node 2147090431 7247
+    (.node 2146962431 191
+    .empty
+    .empty)
+    .empty))
+    (.node 2163820543 67
+    (.node 2158602751 10513
+    (.node 2155347967 157
+    .empty
+    .empty)
+    .empty)
+    (.node 2163867647 2161
+    .empty
+    .empty)))
+
+private def compositeTree155 : CompositeWitnessTree :=
+  (.node 2265478273 677
+    (.node 2164256767 353
+    (.node 2163996671 1747
+    (.node 2163908521 83
+    .empty
+    .empty)
+    .empty)
+    (.node 2193350077 43499
+    (.node 2164260863 113
+    .empty
+    .empty)
+    .empty))
+    (.node 2265696127 109
+    (.node 2265525061 8069
+    (.node 2265481027 89
+    .empty
+    .empty)
+    .empty)
+    (.node 2290925563 313
+    .empty
+    .empty)))
+
+private def compositeTree156 : CompositeWitnessTree :=
+  (.node 2308588543 103
+    (.node 2303797927 1307
+    (.node 2303379703 61
+    (.node 2301632383 467
+    .empty
+    .empty)
+    .empty)
+    (.node 2308541551 24421
+    .empty
+    .empty))
+    (.node 2308763647 263
+    (.node 2308701943 137
+    (.node 2308634623 1291
+    .empty
+    .empty)
+    .empty)
+    (.node 2308767743 317
+    .empty
+    .empty)))
+
+private def compositeTree157 : CompositeWitnessTree :=
+  (.node 2379992191 229
+    (.node 2376061951 2699
+    (.node 2321788093 599
+    (.node 2321787751 139
+    .empty
+    .empty)
+    .empty)
+    (.node 2379357823 107
+    (.node 2379027631 2129
+    .empty
+    .empty)
+    .empty))
+    (.node 2449025023 347
+    (.node 2430076927 883
+    (.node 2391438463 73
+    .empty
+    .empty)
+    .empty)
+    (.node 2449454263 6199
+    .empty
+    .empty)))
+
+private def compositeTree158 : CompositeWitnessTree :=
+  (.node 2483008357 15601
+    (.node 2463529213 151
+    (.node 2463529183 379
+    (.node 2463217663 631
+    .empty
+    .empty)
+    .empty)
+    (.node 2482424941 59
+    (.node 2482095871 151
+    .empty
+    .empty)
+    .empty))
+    (.node 2587885303 83
+    (.node 2567667457 45893
+    (.node 2501971903 983
+    .empty
+    .empty)
+    .empty)
+    (.node 2587885567 12473
+    .empty
+    .empty)))
+
+private def compositeTree159 : CompositeWitnessTree :=
+  (.node 2648740333 36761
+    (.node 2592079871 263
+    (.node 2592076567 5923
+    (.node 2592065533 27917
+    .empty
+    .empty)
+    .empty)
+    (.node 2610429823 46771
+    (.node 2610402943 113
+    .empty
+    .empty)
+    .empty))
+    (.node 2669723647 36919
+    (.node 2669596543 293
+    (.node 2648875583 89
+    .empty
+    .empty)
+    .empty)
+    (.node 2670033661 149
+    .empty
+    .empty)))
+
+private def compositeTree160 : CompositeWitnessTree :=
+  (.node 2863136383 743
+    (.node 2862614527 61
+    (.node 2862613471 1123
+    (.node 2848942303 107
+    .empty
+    .empty)
+    .empty)
+    (.node 2862616573 11393
+    .empty
+    .empty))
+    (.node 2864405911 3923
+    (.node 2864163487 1129
+    (.node 2863136767 149
+    .empty
+    .empty)
+    .empty)
+    (.node 2864406133 127
+    .empty
+    .empty)))
+
+private def compositeTree161 : CompositeWitnessTree :=
+  (.node 2997078143 449
+    (.node 2952781471 5059
+    (.node 2952766783 40993
+    (.node 2885675647 179
+    .empty
+    .empty)
+    .empty)
+    (.node 2952784381 2113
+    (.node 2952781567 307
+    .empty
+    .empty)
+    .empty))
+    (.node 3074418967 1951
+    (.node 3054559231 71
+    (.node 3054307327 15451
+    .empty
+    .empty)
+    .empty)
+    (.node 3078594913 103
+    .empty
+    .empty)))
+
+private def compositeTree162 : CompositeWitnessTree :=
+  (.node 3144714367 73
+    (.node 3086613247 3461
+    (.node 3084910207 7247
+    (.node 3084887053 4327
+    .empty
+    .empty)
+    .empty)
+    (.node 3102670751 103
+    (.node 3102664703 14533
+    .empty
+    .empty)
+    .empty))
+    (.node 3196059583 53
+    (.node 3195474383 1847
+    (.node 3154091791 941
+    .empty
+    .empty)
+    .empty)
+    (.node 3204038743 3313
+    .empty
+    .empty)))
+
+private def compositeTree163 : CompositeWitnessTree :=
+  (.node 3221200841 691
+    (.node 3220701151 79
+    (.node 3220308031 953
+    (.node 3212432407 5167
+    .empty
+    .empty)
+    .empty)
+    (.node 3220827391 971
+    (.node 3220819933 73
+    .empty
+    .empty)
+    .empty))
+    (.node 3221225471 431
+    (.node 3221218303 227
+    (.node 3221200847 73
+    .empty
+    .empty)
+    .empty)
+    (.node 3290680801 53
+    .empty
+    .empty)))
+
+private def compositeTree164 : CompositeWitnessTree :=
+  (.node 3336148807 26683
+    (.node 3328904167 211
+    (.node 3310413823 17291
+    (.node 3290882047 131
+    .empty
+    .empty)
+    .empty)
+    (.node 3335555401 101
+    .empty
+    .empty))
+    (.node 3360940333 151
+    (.node 3356647423 1013
+    (.node 3337724671 3529
+    .empty
+    .empty)
+    .empty)
+    (.node 3367602127 37831
+    .empty
+    .empty)))
+
+private def compositeTree165 : CompositeWitnessTree :=
+  (.node 3455546047 163
+    (.node 3451471063 691
+    (.node 3428907007 359
+    (.node 3428844541 113
+    .empty
+    .empty)
+    .empty)
+    (.node 3455473663 269
+    (.node 3455266901 71
+    .empty
+    .empty)
+    .empty))
+    (.node 3456079303 887
+    (.node 3455681311 67
+    (.node 3455671423 137
+    .empty
+    .empty)
+    .empty)
+    (.node 3456096607 71
+    .empty
+    .empty)))
+
+private def compositeTree166 : CompositeWitnessTree :=
+  (.node 3495471127 311
+    (.node 3489021847 4261
+    (.node 3482755063 647
+    (.node 3482474287 79
+    .empty
+    .empty)
+    .empty)
+    (.node 3489654061 59
+    (.node 3489229951 61
+    .empty
+    .empty)
+    .empty))
+    (.node 3523354591 2729
+    (.node 3510906961 1459
+    (.node 3506390527 83
+    .empty
+    .empty)
+    .empty)
+    (.node 3530358577 229
+    .empty
+    .empty)))
+
+private def compositeTree167 : CompositeWitnessTree :=
+  (.node 3617731591 73
+    (.node 3559350271 13613
+    (.node 3541324351 58189
+    (.node 3531843583 157
+    .empty
+    .empty)
+    .empty)
+    (.node 3569364991 131
+    (.node 3566927863 10079
+    .empty
+    .empty)
+    .empty))
+    (.node 3715297303 239
+    (.node 3695435767 13721
+    (.node 3695049983 331
+    .empty
+    .empty)
+    .empty)
+    (.node 3715695901 421
+    .empty
+    .empty)))
+
+private def compositeTree168 : CompositeWitnessTree :=
+  (.node 3724275703 59
+    (.node 3724072861 59
+    (.node 3724067167 709
+    (.node 3716129503 53
+    .empty
+    .empty)
+    .empty)
+    (.node 3724083743 53
+    .empty
+    .empty))
+    (.node 3848290801 839
+    (.node 3724537213 107
+    (.node 3724512647 59
+    .empty
+    .empty)
+    .empty)
+    (.node 3942115327 167
+    .empty
+    .empty)))
+
+private def compositeTree169 : CompositeWitnessTree :=
+  (.node 2885152681 2927
+    (.node 2318832127 683
+    (.node 2163907231 617
+    (.node 2068068487 761
+    compositeTree153
+    compositeTree154)
+    (.node 2299790431 397
+    compositeTree155
+    compositeTree156))
+    (.node 2588212663 1103
+    (.node 2462785063 389
+    compositeTree157
+    compositeTree158)
+    (.node 2674041343 1063
+    compositeTree159
+    compositeTree160)))
+    (.node 3419124733 113
+    (.node 3212215813 281
+    (.node 3084345727 107
+    compositeTree161
+    compositeTree162)
+    (.node 3290691583 157
+    compositeTree163
+    compositeTree164))
+    (.node 3531749503 32141
+    (.node 3482473727 97
+    compositeTree165
+    compositeTree166)
+    (.node 3715971887 3571
+    compositeTree167
+    compositeTree168))))
+
+private def compositeTree170 : CompositeWitnessTree :=
+  (.node 4103824093 151
+    (.node 3980263423 83
+    (.node 3964479487 61
+    (.node 3964270591 1621
+    .empty
+    .empty)
+    .empty)
+    (.node 3996090367 307
+    (.node 3995451983 10501
+    .empty
+    .empty)
+    .empty))
+    (.node 4231234687 73
+    (.node 4136862901 53
+    (.node 4136142847 18427
+    .empty
+    .empty)
+    .empty)
+    (.node 4261404481 3931
+    .empty
+    .empty)))
+
+private def compositeTree171 : CompositeWitnessTree :=
+  (.node 4294967293 9241
+    (.node 4294436863 21407
+    (.node 4293924343 6803
+    (.node 4293921791 1889
+    .empty
+    .empty)
+    .empty)
+    (.node 4294959103 59
+    (.node 4294443007 33601
+    .empty
+    .empty)
+    .empty))
+    (.node 4316421127 59671
+    (.node 4298865631 229
+    (.node 4295811313 443
+    .empty
+    .empty)
+    .empty)
+    (.node 4317246697 60737
+    .empty
+    .empty)))
+
+private def compositeTree172 : CompositeWitnessTree :=
+  (.node 4617918427 269
+    (.node 4530961867 23081
+    (.node 4496144383 59
+    (.node 4461036511 347
+    .empty
+    .empty)
+    .empty)
+    (.node 4617369187 181
+    (.node 4530962431 64279
+    .empty
+    .empty)
+    .empty))
+    (.node 4643790847 269
+    (.node 4617928703 67
+    (.node 4617922831 1499
+    .empty
+    .empty)
+    .empty)
+    (.node 4644121021 11593
+    .empty
+    .empty)))
+
+private def compositeTree173 : CompositeWitnessTree :=
+  (.node 4860374821 73
+    (.node 4752998113 9283
+    (.node 4752123391 4603
+    (.node 4745788393 2473
+    .empty
+    .empty)
+    .empty)
+    (.node 4797759487 12583
+    .empty
+    .empty))
+    (.node 4898422783 1129
+    (.node 4897824823 67559
+    (.node 4860408823 36979
+    .empty
+    .empty)
+    .empty)
+    (.node 4898914303 71
+    .empty
+    .empty)))
+
+private def compositeTree174 : CompositeWitnessTree :=
+  (.node 4927059967 419
+    (.node 4926439423 199
+    (.node 4917562423 28031
+    (.node 4915931263 431
+    .empty
+    .empty)
+    .empty)
+    (.node 4927058911 18517
+    (.node 4927058431 113
+    .empty
+    .empty)
+    .empty))
+    (.node 4954629181 547
+    (.node 4953855007 35747
+    (.node 4927258591 61
+    .empty
+    .empty)
+    .empty)
+    (.node 4954648561 1021
+    .empty
+    .empty)))
+
+private def compositeTree175 : CompositeWitnessTree :=
+  (.node 5061381307 389
+    (.node 4968100351 21061
+    (.node 4966046167 677
+    (.node 4965430783 2683
+    .empty
+    .empty)
+    .empty)
+    (.node 5023671007 659
+    (.node 5001807301 61
+    .empty
+    .empty)
+    .empty))
+    (.node 5175770623 6217
+    (.node 5172624823 83
+    (.node 5143138303 439
+    .empty
+    .empty)
+    .empty)
+    (.node 5183635447 1301
+    .empty
+    .empty)))
+
+private def compositeTree176 : CompositeWitnessTree :=
+  (.node 5697884581 3529
+    (.node 5327697247 461
+    (.node 5297751167 281
+    (.node 5184094207 457
+    .empty
+    .empty)
+    .empty)
+    (.node 5683153543 383
+    (.node 5347817983 4889
+    .empty
+    .empty)
+    .empty))
+    (.node 5728789993 71
+    (.node 5726273023 11351
+    (.node 5726265343 73
+    .empty
+    .empty)
+    .empty)
+    (.node 5770652287 293
+    .empty
+    .empty)))
+
+private def compositeTree177 : CompositeWitnessTree :=
+  (.node 6108016231 83
+    (.node 5946719231 373
+    (.node 5905533391 2767
+    (.node 5771350951 149
+    .empty
+    .empty)
+    .empty)
+    (.node 5994135551 181
+    .empty
+    .empty))
+    (.node 6173968291 66089
+    (.node 6173967871 61129
+    (.node 6157226527 12619
+    .empty
+    .empty)
+    .empty)
+    (.node 6174015487 3673
+    .empty
+    .empty)))
+
+private def compositeTree178 : CompositeWitnessTree :=
+  (.node 6307454143 149
+    (.node 6204813311 61
+    (.node 6204637183 3449
+    (.node 6204460543 103
+    .empty
+    .empty)
+    .empty)
+    (.node 6307078111 59
+    (.node 6250594303 53197
+    .empty
+    .empty)
+    .empty))
+    (.node 6392111071 131
+    (.node 6391332911 53
+    (.node 6308225023 577
+    .empty
+    .empty)
+    .empty)
+    (.node 6417547231 2879
+    .empty
+    .empty)))
+
+private def compositeTree179 : CompositeWitnessTree :=
+  (.node 6442400023 193
+    (.node 6425673343 5179
+    (.node 6425655343 193
+    (.node 6418321453 271
+    .empty
+    .empty)
+    .empty)
+    (.node 6441664511 30431
+    (.node 6441658351 3109
+    .empty
+    .empty)
+    .empty))
+    (.node 6442450943 101
+    (.node 6442438271 59
+    (.node 6442400057 13789
+    .empty
+    .empty)
+    .empty)
+    (.node 6581492647 16223
+    .empty
+    .empty)))
+
+private def compositeTree180 : CompositeWitnessTree :=
+  (.node 6713206783 3391
+    (.node 6657802783 631
+    (.node 6620994007 401
+    (.node 6582255583 48341
+    .empty
+    .empty)
+    .empty)
+    (.node 6671094421 103
+    (.node 6670703581 839
+    .empty
+    .empty)
+    .empty))
+    (.node 6857817853 3089
+    (.node 6736052047 149
+    (.node 6721880653 10867
+    .empty
+    .empty)
+    .empty)
+    (.node 6892093951 107
+    .empty
+    .empty)))
+
+private def compositeTree181 : CompositeWitnessTree :=
+  (.node 6979268503 3313
+    (.node 6950711101 2281
+    (.node 6911688703 25097
+    (.node 6911368063 53
+    .empty
+    .empty)
+    .empty)
+    (.node 6967855393 12659
+    .empty
+    .empty))
+    (.node 7015458943 97
+    (.node 7012781023 277
+    (.node 6982095583 7741
+    .empty
+    .empty)
+    .empty)
+    (.node 7021750303 59
+    .empty
+    .empty)))
+
+private def compositeTree182 : CompositeWitnessTree :=
+  (.node 7117586431 821
+    (.node 7062803863 373
+    (.node 7062506161 30931
+    (.node 7046709247 64499
+    .empty
+    .empty)
+    .empty)
+    (.node 7063668223 139
+    (.node 7063499263 53
+    .empty
+    .empty)
+    .empty))
+    (.node 7328424967 79
+    (.node 7303690423 107
+    (.node 7119306751 36709
+    .empty
+    .empty)
+    .empty)
+    (.node 7374329491 109
+    .empty
+    .empty)))
+
+private def compositeTree183 : CompositeWitnessTree :=
+  (.node 7884205561 2243
+    (.node 7448551423 73
+    (.node 7448131967 157
+    (.node 7430594623 63421
+    .empty
+    .empty)
+    .empty)
+    (.node 7884205543 2383
+    (.node 7449062591 2309
+    .empty
+    .empty)
+    .empty))
+    (.node 7929351007 131
+    (.node 7928481031 7873
+    (.node 7884234751 317
+    .empty
+    .empty)
+    .empty)
+    (.node 7929595903 631
+    .empty
+    .empty)))
+
+private def compositeTree184 : CompositeWitnessTree :=
+  (.node 8262516727 103
+    (.node 7991148511 53
+    (.node 7990673407 809
+    (.node 7989734461 15299
+    .empty
+    .empty)
+    .empty)
+    (.node 8052856687 26177
+    (.node 7992208381 59
+    .empty
+    .empty)
+    .empty))
+    (.node 8397710071 59
+    (.node 8294825983 173
+    (.node 8272273951 157
+    .empty
+    .empty)
+    .empty)
+    (.node 8462469247 97
+    .empty
+    .empty)))
+
+private def compositeTree185 : CompositeWitnessTree :=
+  (.node 8589410131 13921
+    (.node 8588296201 61
+    (.node 8521777213 821
+    (.node 8521265023 191
+    .empty
+    .empty)
+    .empty)
+    (.node 8588869633 1447
+    .empty
+    .empty))
+    (.node 8655100543 179
+    (.node 8634411007 179
+    (.node 8589868927 761
+    .empty
+    .empty)
+    .empty)
+    (.node 8655634087 23209
+    .empty
+    .empty)))
+
+private def compositeTree186 : CompositeWitnessTree :=
+  (.node 6204331711 10979
+    (.node 4915661857 587
+    (.node 4352966623 83
+    (.node 4293920207 40093
+    compositeTree170
+    compositeTree171)
+    (.node 4644121087 2953
+    compositeTree172
+    compositeTree173))
+    (.node 5183766527 46337
+    (.node 4954652671 937
+    compositeTree174
+    compositeTree175)
+    (.node 5771345791 677
+    compositeTree176
+    compositeTree177)))
+    (.node 7023046321 397
+    (.node 6582255103 7481
+    (.node 6417743743 163
+    compositeTree178
+    compositeTree179)
+    (.node 6903824383 113
+    compositeTree180
+    compositeTree181))
+    (.node 7959936997 419
+    (.node 7390099967 83
+    compositeTree182
+    compositeTree183)
+    (.node 8521264897 3079
+    compositeTree184
+    compositeTree185))))
+
+private def compositeTree187 : CompositeWitnessTree :=
+  (.node 9233943643 163
+    (.node 9075331261 257
+    (.node 9062100247 839
+    (.node 9061924111 83063
+    .empty
+    .empty)
+    .empty)
+    (.node 9163702271 1367
+    (.node 9163654561 59
+    .empty
+    .empty)
+    .empty))
+    (.node 9236905471 21193
+    (.node 9235857151 3851
+    (.node 9234808831 83
+    .empty
+    .empty)
+    .empty)
+    (.node 9285894271 449
+    .empty
+    .empty)))
+
+private def compositeTree188 : CompositeWitnessTree :=
+  (.node 9594994621 9293
+    (.node 9376753663 71
+    (.node 9288286207 61
+    (.node 9287581663 307
+    .empty
+    .empty)
+    .empty)
+    (.node 9580846591 1201
+    (.node 9520553983 48299
+    .empty
+    .empty)
+    .empty))
+    (.node 9720817663 149
+    (.node 9595445767 1229
+    (.node 9594994687 97
+    .empty
+    .empty)
+    .empty)
+    (.node 9720823711 14071
+    .empty
+    .empty)))
+
+private def compositeTree189 : CompositeWitnessTree :=
+  (.node 9848137087 367
+    (.node 9797816761 383
+    (.node 9796100023 73
+    (.node 9721347841 157
+    .empty
+    .empty)
+    .empty)
+    (.node 9831879751 89
+    (.node 9797894143 277
+    .empty
+    .empty)
+    .empty))
+    (.node 9854119927 83857
+    (.node 9854117887 173
+    (.node 9852944383 53
+    .empty
+    .empty)
+    .empty)
+    (.node 9854124031 223
+    .empty
+    .empty)))
+
+private def compositeTree190 : CompositeWitnessTree :=
+  (.node 9921479863 67
+    (.node 9858112063 73
+    (.node 9858008893 3343
+    (.node 9854517247 26489
+    .empty
+    .empty)
+    .empty)
+    (.node 9883795423 227
+    .empty
+    .empty))
+    (.node 9932083423 59
+    (.node 9932033431 1759
+    (.node 9930292951 71
+    .empty
+    .empty)
+    .empty)
+    (.node 9932083453 53
+    .empty
+    .empty)))
+
+private def compositeTree191 : CompositeWitnessTree :=
+  (.node 10368188407 8297
+    (.node 10200547327 109
+    (.node 10007812063 223
+    (.node 10005446623 233
+    .empty
+    .empty)
+    .empty)
+    (.node 10368187903 2833
+    (.node 10259937283 157
+    .empty
+    .empty)
+    .empty))
+    (.node 10595501743 19717
+    (.node 10441613311 431
+    (.node 10368306271 853
+    .empty
+    .empty)
+    .empty)
+    (.node 10654538623 139
+    .empty
+    .empty)))
+
+private def compositeTree192 : CompositeWitnessTree :=
+  (.node 11450453983 277
+    (.node 10943717503 541
+    (.node 10840782361 107
+    (.node 10738171903 887
+    .empty
+    .empty)
+    .empty)
+    (.node 11028976897 137
+    (.node 11026999447 239
+    .empty
+    .empty)
+    .empty))
+    (.node 11457623647 149
+    (.node 11452459351 173
+    (.node 11450454013 139
+    .empty
+    .empty)
+    .empty)
+    (.node 11538514303 66697
+    .empty
+    .empty)))
+
+private def compositeTree193 : CompositeWitnessTree :=
+  (.node 11988269053 6529
+    (.node 11542636543 5527
+    (.node 11541299071 5647
+    (.node 11540611063 58099
+    .empty
+    .empty)
+    .empty)
+    (.node 11894610703 1697
+    (.node 11868148861 53
+    .empty
+    .empty)
+    .empty))
+    (.node 12313334023 739
+    (.node 12312961567 79
+    (.node 12218269663 3529
+    .empty
+    .empty)
+    .empty)
+    (.node 12314441311 3041
+    .empty
+    .empty)))
+
+private def compositeTree194 : CompositeWitnessTree :=
+  (.node 12409793287 45427
+    (.node 12348007423 353
+    (.node 12347899903 769
+    (.node 12338088991 1063
+    .empty
+    .empty)
+    .empty)
+    (.node 12408334591 42509
+    .empty
+    .empty))
+    (.node 12579044641 103
+    (.node 12578857471 97
+    (.node 12409837303 151
+    .empty
+    .empty)
+    .empty)
+    (.node 12616370167 139
+    .empty
+    .empty)))
+
+private def compositeTree195 : CompositeWitnessTree :=
+  (.node 12882542207 59
+    (.node 12851216383 97973
+    (.node 12849705151 53
+    (.node 12836667391 21227
+    .empty
+    .empty)
+    .empty)
+    (.node 12882010111 109
+    (.node 12851346943 569
+    .empty
+    .empty)
+    .empty))
+    (.node 12883263487 55163
+    (.node 12883259383 367
+    (.node 12882804223 229
+    .empty
+    .empty)
+    .empty)
+    (.node 12883309567 163
+    .empty
+    .empty)))
+
+private def compositeTree196 : CompositeWitnessTree :=
+  (.node 12884865023 84067
+    (.node 12884800111 293
+    (.node 12884800063 2837
+    (.node 12883329023 1237
+    .empty
+    .empty)
+    .empty)
+    (.node 12884803367 6203
+    (.node 12884800127 97
+    .empty
+    .empty)
+    .empty))
+    (.node 13164511231 59
+    (.node 13162723207 11621
+    (.node 12884901881 109
+    .empty
+    .empty)
+    .empty)
+    (.node 13343817727 8219
+    .empty
+    .empty)))
+
+private def compositeTree197 : CompositeWitnessTree :=
+  (.node 13807622431 97
+    (.node 13715382271 229
+    (.node 13706952703 101
+    (.node 13472065903 89
+    .empty
+    .empty)
+    .empty)
+    (.node 13792817473 131
+    (.node 13716357631 24821
+    .empty
+    .empty)
+    .empty))
+    (.node 13823351041 647
+    (.node 13822736383 7879
+    (.node 13821067607 149
+    .empty
+    .empty)
+    .empty)
+    (.node 13824386431 88747
+    .empty
+    .empty)))
+
+private def compositeTree198 : CompositeWitnessTree :=
+  (.node 14043500671 113
+    (.node 13958536183 167
+    (.node 13956087391 109
+    (.node 13901422207 97
+    .empty
+    .empty)
+    .empty)
+    (.node 13958643583 421
+    .empty
+    .empty))
+    (.node 14165297407 37139
+    (.node 14125119487 331
+    (.node 14121434311 71
+    .empty
+    .empty)
+    .empty)
+    (.node 14165301823 1493
+    .empty
+    .empty)))
+
+private def compositeTree199 : CompositeWitnessTree :=
+  (.node 14863944191 137
+    (.node 14563794943 5279
+    (.node 14348223391 257
+    (.node 14238482431 223
+    .empty
+    .empty)
+    .empty)
+    (.node 14640478207 149
+    (.node 14607380863 3023
+    .empty
+    .empty)
+    .empty))
+    (.node 15313789087 1493
+    (.node 14898167807 7237
+    (.node 14896268671 71
+    .empty
+    .empty)
+    .empty)
+    (.node 15768411103 2437
+    .empty
+    .empty)))
+
+private def compositeTree200 : CompositeWitnessTree :=
+  (.node 15983273983 5693
+    (.node 15982395391 127
+    (.node 15981316333 103
+    (.node 15979468927 61
+    .empty
+    .empty)
+    .empty)
+    (.node 15982538647 127
+    .empty
+    .empty))
+    (.node 16546168831 73
+    (.node 16525033471 463
+    (.node 16106444447 101
+    .empty
+    .empty)
+    .empty)
+    (.node 16547451607 104347
+    .empty
+    .empty)))
+
+private def compositeTree201 : CompositeWitnessTree :=
+  (.node 17175680831 11887
+    (.node 17045517343 131
+    (.node 17043554431 331
+    (.node 17043505663 251
+    .empty
+    .empty)
+    .empty)
+    (.node 17175680503 71
+    (.node 17045521153 61
+    .empty
+    .empty)
+    .empty))
+    (.node 17177640967 67
+    (.node 17176690693 263
+    (.node 17175687167 5923
+    .empty
+    .empty)
+    .empty)
+    (.node 17177673727 73
+    .empty
+    .empty)))
+
+private def compositeTree202 : CompositeWitnessTree :=
+  (.node 17310654511 79
+    (.node 17244552991 859
+    (.node 17195462527 383
+    (.node 17179738111 61
+    .empty
+    .empty)
+    .empty)
+    (.node 17265684511 5591
+    .empty
+    .empty))
+    (.node 17313554431 101
+    (.node 17313554143 38543
+    (.node 17311257661 431
+    .empty
+    .empty)
+    .empty)
+    (.node 17313824767 53
+    .empty
+    .empty)))
+
+private def compositeTree203 : CompositeWitnessTree :=
+  (.node 12784238591 149
+    (.node 9991880671 1657
+    (.node 9720823807 3011
+    (.node 9286596607 283
+    compositeTree187
+    compositeTree188)
+    (.node 9854489053 103
+    compositeTree189
+    compositeTree190))
+    (.node 11540594437 59393
+    (.node 10737627253 13331
+    compositeTree191
+    compositeTree192)
+    (.node 12314452321 53
+    compositeTree193
+    compositeTree194)))
+    (.node 14236820341 21157
+    (.node 13443761311 1091
+    (.node 12883329013 101
+    compositeTree195
+    compositeTree196)
+    (.node 13824425983 19571
+    compositeTree197
+    compositeTree198))
+    (.node 17043473143 193
+    (.node 15858701941 1171
+    compositeTree199
+    compositeTree200)
+    (.node 17179737823 59
+    compositeTree201
+    compositeTree202))))
+
+private def compositeTree204 : CompositeWitnessTree :=
+  (.node 18473759113 83
+    (.node 18152943607 65437
+    (.node 17984651263 1187
+    (.node 17411865607 653
+    .empty
+    .empty)
+    .empty)
+    (.node 18471691327 103
+    (.node 18428090143 73
+    .empty
+    .empty)
+    .empty))
+    (.node 18576572071 37831
+    (.node 18573197311 463
+    (.node 18569796457 1171
+    .empty
+    .empty)
+    .empty)
+    (.node 18754610983 10909
+    .empty
+    .empty)))
+
+private def compositeTree205 : CompositeWitnessTree :=
+  (.node 19706552407 241
+    (.node 19441647487 3911
+    (.node 19441639423 241
+    (.node 19187537041 223
+    .empty
+    .empty)
+    .empty)
+    (.node 19593635077 5399
+    (.node 19593321463 449
+    .empty
+    .empty)
+    .empty))
+    (.node 19818593791 251
+    (.node 19818516727 89273
+    (.node 19708510207 281
+    .empty
+    .empty)
+    .empty)
+    (.node 19818594247 349
+    .empty
+    .empty)))
+
+private def compositeTree206 : CompositeWitnessTree :=
+  (.node 20085148687 409
+    (.node 20010893311 971
+    (.node 19983761407 131
+    (.node 19872401407 4973
+    .empty
+    .empty)
+    .empty)
+    (.node 20017998463 271
+    (.node 20015624191 38327
+    .empty
+    .empty)
+    .empty))
+    (.node 20736524287 43013
+    (.node 20731892107 107
+    (.node 20705705983 61
+    .empty
+    .empty)
+    .empty)
+    (.node 21393342463 53
+    .empty
+    .empty)))
+
+private def compositeTree207 : CompositeWitnessTree :=
+  (.node 23078305303 59
+    (.node 22900915711 79
+    (.node 22900903933 27793
+    (.node 22824925183 379
+    .empty
+    .empty)
+    .empty)
+    (.node 22908808063 97
+    .empty
+    .empty))
+    (.node 23622139507 173
+    (.node 23622133567 1987
+    (.node 23078404357 557
+    .empty
+    .empty)
+    .empty)
+    (.node 24595205143 2351
+    .empty
+    .empty)))
+
+private def compositeTree208 : CompositeWitnessTree :=
+  (.node 25565317423 311
+    (.node 24695611393 7949
+    (.node 24692905981 733
+    (.node 24679237663 53173
+    .empty
+    .empty)
+    .empty)
+    (.node 24722747143 26849
+    (.node 24695866903 401
+    .empty
+    .empty)
+    .empty))
+    (.node 25568477177 839
+    (.node 25565331647 79
+    (.node 25565331641 2389
+    .empty
+    .empty)
+    .empty)
+    (.node 25670188927 461
+    .empty
+    .empty)))
+
+private def compositeTree209 : CompositeWitnessTree :=
+  (.node 25769601023 4241
+    (.node 25766518783 89
+    (.node 25765412887 277
+    (.node 25702694911 29959
+    .empty
+    .empty)
+    .empty)
+    (.node 25769601007 139
+    (.node 25766633471 181
+    .empty
+    .empty)
+    .empty))
+    (.node 26322310381 135617
+    (.node 26322235063 96289
+    (.node 25769754613 10667
+    .empty
+    .empty)
+    .empty)
+    (.node 26325446431 117353
+    .empty
+    .empty)))
+
+private def compositeTree210 : CompositeWitnessTree :=
+  (.node 26944131763 479
+    (.node 26483305087 71
+    (.node 26479138303 9377
+    (.node 26330267647 67477
+    .empty
+    .empty)
+    .empty)
+    (.node 26944131223 433
+    (.node 26687635423 53
+    .empty
+    .empty)
+    .empty))
+    (.node 27917072383 647
+    (.node 27864000013 3229
+    (.node 27645476863 53
+    .empty
+    .empty)
+    .empty)
+    (.node 28146796543 1319
+    .empty
+    .empty)))
+
+private def compositeTree211 : CompositeWitnessTree :=
+  (.node 28477227007 61
+    (.node 28470345727 5693
+    (.node 28311357313 499
+    (.node 28254748597 107
+    .empty
+    .empty)
+    .empty)
+    (.node 28477145533 80683
+    .empty
+    .empty))
+    (.node 28697678311 269
+    (.node 28554919807 367
+    (.node 28554518527 191
+    .empty
+    .empty)
+    .empty)
+    (.node 29725567231 71
+    .empty
+    .empty)))
+
+private def compositeTree212 : CompositeWitnessTree :=
+  (.node 31711964341 311
+    (.node 29796269311 401
+    (.node 29792527823 101
+    (.node 29788750213 191
+    .empty
+    .empty)
+    .empty)
+    (.node 31536822271 137
+    (.node 30788351521 107
+    .empty
+    .empty)
+    .empty))
+    (.node 33088298071 1103
+    (.node 32830609633 67
+    (.node 31968833023 35797
+    .empty
+    .empty)
+    .empty)
+    (.node 33089095807 1607
+    .empty
+    .empty)))
+
+private def compositeTree213 : CompositeWitnessTree :=
+  (.node 34359670783 33773
+    (.node 34353184807 89519
+    (.node 34351361663 109
+    (.node 33178951711 719
+    .empty
+    .empty)
+    .empty)
+    (.node 34355412991 131
+    (.node 34355281951 53
+    .empty
+    .empty)
+    .empty))
+    (.node 34622515327 100769
+    (.node 34621620223 47857
+    (.node 34594095103 103
+    .empty
+    .empty)
+    .empty)
+    (.node 34627649527 2791
+    .empty
+    .empty)))
+
+private def compositeTree214 : CompositeWitnessTree :=
+  (.node 36854075263 127
+    (.node 36305887231 677
+    (.node 36305608693 61
+    (.node 36247652383 32233
+    .empty
+    .empty)
+    .empty)
+    (.node 36654808831 131
+    (.node 36305895421 1091
+    .empty
+    .empty)
+    .empty))
+    (.node 36938867087 59
+    (.node 36938116297 4591
+    (.node 36860766847 139
+    .empty
+    .empty)
+    .empty)
+    (.node 36939231103 709
+    .empty
+    .empty)))
+
+private def compositeTree215 : CompositeWitnessTree :=
+  (.node 37513559737 337
+    (.node 36946854913 997
+    (.node 36943429631 101
+    (.node 36943428607 307
+    .empty
+    .empty)
+    .empty)
+    (.node 37148608711 71
+    .empty
+    .empty))
+    (.node 38363475967 673
+    (.node 38363162953 653
+    (.node 38016991231 337
+    .empty
+    .empty)
+    .empty)
+    (.node 38379423793 114613
+    .empty
+    .empty)))
+
+private def compositeTree216 : CompositeWitnessTree :=
+  (.node 39411482623 653
+    (.node 39191267047 101
+    (.node 39184399207 167
+    (.node 38885391367 373
+    .empty
+    .empty)
+    .empty)
+    (.node 39191464447 71
+    (.node 39191276983 24109
+    .empty
+    .empty)
+    .empty))
+    (.node 39417012223 383
+    (.node 39416479741 4937
+    (.node 39416471551 59
+    .empty
+    .empty)
+    .empty)
+    (.node 39432445951 991
+    .empty
+    .empty)))
+
+private def compositeTree217 : CompositeWitnessTree :=
+  (.node 39927204607 9397
+    (.node 39723446143 10837
+    (.node 39723444223 8627
+    (.node 39637220641 59
+    .empty
+    .empty)
+    .empty)
+    (.node 39728369341 229
+    (.node 39728144383 107
+    .empty
+    .empty)
+    .empty))
+    (.node 40018640383 1039
+    (.node 39943778117 181
+    (.node 39939446017 59
+    .empty
+    .empty)
+    .empty)
+    (.node 40170297367 53
+    .empty
+    .empty)))
+
+private def compositeTree218 : CompositeWitnessTree :=
+  (.node 42784661287 2027
+    (.node 41469083647 73
+    (.node 41362110721 71249
+    (.node 40801868287 104347
+    .empty
+    .empty)
+    .empty)
+    (.node 42617118727 131
+    (.node 42381732857 97
+    .empty
+    .empty)
+    .empty))
+    (.node 45471276511 131
+    (.node 45459666001 347
+    (.node 43363130623 17729
+    .empty
+    .empty)
+    .empty)
+    (.node 45810120703 2111
+    .empty
+    .empty)))
+
+private def compositeTree219 : CompositeWitnessTree :=
+  (.node 47956074241 83
+    (.node 46170545401 7253
+    (.node 46170533791 53
+    (.node 46162509823 857
+    .empty
+    .empty)
+    .empty)
+    (.node 47953076221 80953
+    .empty
+    .empty))
+    (.node 49257518623 59
+    (.node 49248886783 2131
+    (.node 49181788741 787
+    .empty
+    .empty)
+    .empty)
+    (.node 49257765247 4889
+    .empty
+    .empty)))
+
+private def compositeTree220 : CompositeWitnessTree :=
+  (.node 29727888383 151
+    (.node 24624442657 44917
+    (.node 19859380591 439
+    (.node 18756779911 599
+    compositeTree204
+    compositeTree205)
+    (.node 21681565267 113
+    compositeTree206
+    compositeTree207))
+    (.node 26330267581 73
+    (.node 25671135103 73613
+    compositeTree208
+    compositeTree209)
+    (.node 28251736333 107
+    compositeTree210
+    compositeTree211)))
+    (.node 38379978487 101
+    (.node 35097933823 89
+    (.node 33095155711 149
+    compositeTree212
+    compositeTree213)
+    (.node 36943347421 149
+    compositeTree214
+    compositeTree215))
+    (.node 40488196663 73
+    (.node 39637188511 101
+    compositeTree216
+    compositeTree217)
+    (.node 45830319217 79
+    compositeTree218
+    compositeTree219))))
+
+private def compositeTree221 : CompositeWitnessTree :=
+  (.node 50316178567 4091
+    (.node 49385811967 607
+    (.node 49383078463 109819
+    (.node 49358563327 223
+    .empty
+    .empty)
+    .empty)
+    (.node 49633338367 182239
+    (.node 49391733823 107
+    .empty
+    .empty)
+    .empty))
+    (.node 51395976703 233
+    (.node 51136552031 751
+    (.node 50465865727 190759
+    .empty
+    .empty)
+    .empty)
+    (.node 51528039421 36857
+    .empty
+    .empty)))
+
+private def compositeTree222 : CompositeWitnessTree :=
+  (.node 51539202047 73061
+    (.node 51533266937 5051
+    (.node 51533242363 149
+    (.node 51533053951 283
+    .empty
+    .empty)
+    .empty)
+    (.node 51539202031 211
+    (.node 51533266943 93893
+    .empty
+    .empty)
+    .empty))
+    (.node 51539492863 1487
+    (.node 51539213567 119653
+    (.node 51539213471 383
+    .empty
+    .empty)
+    .empty)
+    (.node 51539509247 211
+    .empty
+    .empty)))
+
+private def compositeTree223 : CompositeWitnessTree :=
+  (.node 54865430527 1291
+    (.node 53881634047 210601
+    (.node 53375270911 349
+    (.node 52658044927 107
+    .empty
+    .empty)
+    .empty)
+    (.node 54862544887 43133
+    (.node 54817771543 149
+    .empty
+    .empty)
+    .empty))
+    (.node 55293404167 27617
+    (.node 55286680837 79
+    (.node 55136749567 4507
+    .empty
+    .empty)
+    .empty)
+    (.node 55297281223 113
+    .empty
+    .empty)))
+
+private def compositeTree224 : CompositeWitnessTree :=
+  (.node 55834574821 67
+    (.node 55720646143 71
+    (.node 55719579647 601
+    (.node 55719579263 593
+    .empty
+    .empty)
+    .empty)
+    (.node 55827679231 213589
+    .empty
+    .empty))
+    (.node 56507992063 139
+    (.node 56507982367 59
+    (.node 56123671447 97
+    .empty
+    .empty)
+    .empty)
+    (.node 56953929727 487
+    .empty
+    .empty)))
+
+private def compositeTree225 : CompositeWitnessTree :=
+  (.node 61572652831 271
+    (.node 59444756863 313
+    (.node 59126800351 131
+    (.node 58561912831 199
+    .empty
+    .empty)
+    .empty)
+    (.node 59592671101 151
+    (.node 59579295583 167
+    .empty
+    .empty)
+    .empty))
+    (.node 64429029871 181
+    (.node 63436466503 421
+    (.node 63073941901 113
+    .empty
+    .empty)
+    .empty)
+    (.node 65661185503 20549
+    .empty
+    .empty)))
+
+private def compositeTree226 : CompositeWitnessTree :=
+  (.node 68706369631 139
+    (.node 66190180351 421
+    (.node 66184675327 53
+    (.node 66178284511 227
+    .empty
+    .empty)
+    .empty)
+    (.node 66646175191 127
+    (.node 66370154623 337
+    .empty
+    .empty)
+    .empty))
+    (.node 68984551423 643
+    (.node 68719345663 20897
+    (.node 68710563871 373
+    .empty
+    .empty)
+    .empty)
+    (.node 69062738047 1783
+    .empty
+    .empty)))
+
+private def compositeTree227 : CompositeWitnessTree :=
+  (.node 69647462431 102539
+    (.node 69254118403 59
+    (.node 69243676687 409
+    (.node 69243610651 317
+    .empty
+    .empty)
+    .empty)
+    (.node 69256337407 137
+    (.node 69254217727 127
+    .empty
+    .empty)
+    .empty))
+    (.node 72610742263 283
+    (.node 71925432703 32203
+    (.node 71376291967 61
+    .empty
+    .empty)
+    .empty)
+    (.node 72611773951 1999
+    .empty
+    .empty)))
+
+private def compositeTree228 : CompositeWitnessTree :=
+  (.node 73876373503 245527
+    (.node 73594040017 233
+    (.node 73309616143 9173
+    (.node 73296192751 647
+    .empty
+    .empty)
+    .empty)
+    (.node 73874832673 1153
+    .empty
+    .empty))
+    (.node 73893709831 97
+    (.node 73880434687 61
+    (.node 73877728303 157
+    .empty
+    .empty)
+    .empty)
+    (.node 73895247871 2711
+    .empty
+    .empty)))
+
+private def compositeTree229 : CompositeWitnessTree :=
+  (.node 79274369023 13841
+    (.node 78824342353 11987
+    (.node 78383151103 101
+    (.node 77766589951 5333
+    .empty
+    .empty)
+    .empty)
+    (.node 78832992253 8641
+    (.node 78824401153 503
+    .empty
+    .empty)
+    .empty))
+    (.node 79437008257 61
+    (.node 79274377183 122131
+    (.node 79274376991 71
+    .empty
+    .empty)
+    .empty)
+    (.node 79489605631 7193
+    .empty
+    .empty)))
+
+private def compositeTree230 : CompositeWitnessTree :=
+  (.node 91620245503 59
+    (.node 85234237447 18223
+    (.node 82946097151 673
+    (.node 82933054663 857
+    .empty
+    .empty)
+    .empty)
+    (.node 86726261071 93179
+    (.node 85420031491 449
+    .empty
+    .empty)
+    .empty))
+    (.node 92330522623 103
+    (.node 92324843551 349
+    (.node 91653231541 191
+    .empty
+    .empty)
+    .empty)
+    (.node 92341615231 53
+    .empty
+    .empty)))
+
+private def compositeTree231 : CompositeWitnessTree :=
+  (.node 98507141911 9857
+    (.node 95906168431 4723
+    (.node 94489280467 71719
+    (.node 94489280383 53
+    .empty
+    .empty)
+    .empty)
+    (.node 98503692541 229
+    (.node 95906168447 103
+    .empty
+    .empty)
+    .empty))
+    (.node 98705088511 739
+    (.node 98704711933 653
+    (.node 98515624447 2383
+    .empty
+    .empty)
+    .empty)
+    (.node 98717130751 113
+    .empty
+    .empty)))
+
+private def compositeTree232 : CompositeWitnessTree :=
+  (.node 100931538943 79
+    (.node 100930961311 11927
+    (.node 100913250301 54181
+    (.node 99828643903 359
+    .empty
+    .empty)
+    .empty)
+    (.node 100930961407 109
+    .empty
+    .empty))
+    (.node 102809970751 29959
+    (.node 102791954431 173
+    (.node 102680755711 3259
+    .empty
+    .empty)
+    .empty)
+    (.node 102810779647 77617
+    .empty
+    .empty)))
+
+private def compositeTree233 : CompositeWitnessTree :=
+  (.node 105316089511 67
+    (.node 103066632127 79
+    (.node 103066533887 233
+    (.node 103062437887 797
+    .empty
+    .empty)
+    .empty)
+    (.node 103079215103 53
+    (.node 103078404031 1531
+    .empty
+    .empty)
+    .empty))
+    (.node 106730995213 52727
+    (.node 106505579281 1823
+    (.node 105935904127 19507
+    .empty
+    .empty)
+    .empty)
+    (.node 106750803967 661
+    .empty
+    .empty)))
+
+private def compositeTree234 : CompositeWitnessTree :=
+  (.node 110581274623 191
+    (.node 109731381247 273073
+    (.node 109711288831 83
+    (.node 107763268051 230081
+    .empty
+    .empty)
+    .empty)
+    (.node 110568540847 109
+    .empty
+    .empty))
+    (.node 111668271103 461
+    (.node 111439159291 53
+    (.node 110594883583 97
+    .empty
+    .empty)
+    .empty)
+    (.node 111713518087 71261
+    .empty
+    .empty)))
+
+private def compositeTree235 : CompositeWitnessTree :=
+  (.node 119158591093 1913
+    (.node 114790709941 349
+    (.node 113322355711 6689
+    (.node 113322343843 53
+    .empty
+    .empty)
+    .empty)
+    (.node 118253600767 80909
+    (.node 117989271871 70373
+    .empty
+    .empty)
+    .empty))
+    (.node 126147288991 653
+    (.node 123153406087 499
+    (.node 119185077247 208213
+    .empty
+    .empty)
+    .empty)
+    (.node 126147289087 163
+    .empty
+    .empty)))
+
+private def compositeTree236 : CompositeWitnessTree :=
+  (.node 132364461727 59
+    (.node 132356383231 167
+    (.node 128845707007 41357
+    (.node 127875334141 641
+    .empty
+    .empty)
+    .empty)
+    (.node 132356569087 139
+    .empty
+    .empty))
+    (.node 132380557303 79
+    (.node 132380244103 46811
+    (.node 132369342463 79
+    .empty
+    .empty)
+    .empty)
+    (.node 136340238367 210437
+    .empty
+    .empty)))
+
+private def compositeTree237 : CompositeWitnessTree :=
+  (.node 75932617087 331
+    (.node 57883705471 6971
+    (.node 51539607527 1667
+    (.node 51530825791 113
+    compositeTree221
+    compositeTree222)
+    (.node 55297595167 2081
+    compositeTree223
+    compositeTree224))
+    (.node 69063398407 79
+    (.node 66100133887 2129
+    compositeTree225
+    compositeTree226)
+    (.node 72611790847 61
+    compositeTree227
+    compositeTree228)))
+    (.node 103061651551 109
+    (.node 94489010131 80513
+    (.node 82812397783 161411
+    compositeTree229
+    compositeTree230)
+    (.node 98784053503 79
+    compositeTree231
+    compositeTree232))
+    (.node 113015988223 107
+    (.node 106787784127 89
+    compositeTree233
+    compositeTree234)
+    (.node 127358991967 163
+    compositeTree235
+    compositeTree236))))
+
+private def compositeTree238 : CompositeWitnessTree :=
+  (.node 137437642753 89
+    (.node 137421127807 619
+    (.node 137405497343 97
+    (.node 137405497331 151
+    .empty
+    .empty)
+    .empty)
+    (.node 137421914143 7817
+    (.node 137421651967 28627
+    .empty
+    .empty)
+    .empty))
+    (.node 145223548927 503
+    (.node 138490145407 2953
+    (.node 137438953471 223
+    .empty
+    .empty)
+    .empty)
+    (.node 147443067391 71
+    .empty
+    .empty)))
+
+private def compositeTree239 : CompositeWitnessTree :=
+  (.node 151865234167 84463
+    (.node 147790486903 79
+    (.node 147772551461 3511
+    (.node 147760873471 1091
+    .empty
+    .empty)
+    .empty)
+    (.node 148612287013 71
+    (.node 148585544671 89527
+    .empty
+    .empty)
+    .empty))
+    (.node 156730170391 16139
+    (.node 155541565471 89
+    (.node 153453903871 409
+    .empty
+    .empty)
+    .empty)
+    (.node 156737596831 331691
+    .empty
+    .empty)))
+
+private def compositeTree240 : CompositeWitnessTree :=
+  (.node 158529504967 941
+    (.node 157665886207 2887
+    (.node 157647110143 71
+    (.node 156765857791 127
+    .empty
+    .empty)
+    .empty)
+    (.node 157665918967 619
+    (.node 157665918847 9377
+    .empty
+    .empty)
+    .empty))
+    (.node 158912574871 6607
+    (.node 158548882567 653
+    (.node 158548754173 110023
+    .empty
+    .empty)
+    .empty)
+    (.node 158913335221 367
+    .empty
+    .empty)))
+
+private def compositeTree241 : CompositeWitnessTree :=
+  (.node 164158916413 9173
+    (.node 159757784071 181
+    (.node 159708818431 9007
+    (.node 158913789877 198571
+    .empty
+    .empty)
+    .empty)
+    (.node 160124993023 67
+    .empty
+    .empty))
+    (.node 170472617983 103
+    (.node 165878739043 241
+    (.node 164158996543 2153
+    .empty
+    .empty)
+    .empty)
+    (.node 184649676097 99089
+    .empty
+    .empty)))
+
+private def compositeTree242 : CompositeWitnessTree :=
+  (.node 197007570943 2663
+    (.node 191788711423 373
+    (.node 188977068541 347
+    (.node 184683241471 97
+    .empty
+    .empty)
+    .empty)
+    (.node 196738888831 1759
+    (.node 195491790847 1801
+    .empty
+    .empty)
+    .empty))
+    (.node 197409047293 109
+    (.node 197031060991 173
+    (.node 197014471711 28961
+    .empty
+    .empty)
+    .empty)
+    (.node 197433713023 179
+    .empty
+    .empty)))
+
+private def compositeTree243 : CompositeWitnessTree :=
+  (.node 206132953087 2237
+    (.node 206124482623 131
+    (.node 204547817423 179
+    (.node 201264714271 28547
+    .empty
+    .empty)
+    .empty)
+    (.node 206124873727 167
+    (.node 206124867583 223211
+    .empty
+    .empty)
+    .empty))
+    (.node 210642140671 1213
+    (.node 206156854271 103
+    (.node 206156808191 1151
+    .empty
+    .empty)
+    .empty)
+    (.node 211373459893 16693
+    .empty
+    .empty)))
+
+private def compositeTree244 : CompositeWitnessTree :=
+  (.node 225174372223 20333
+    (.node 221163603967 3259
+    (.node 213501083647 211
+    (.node 213461990431 21821
+    .empty
+    .empty)
+    .empty)
+    (.node 224494685791 44843
+    (.node 221189128183 304961
+    .empty
+    .empty)
+    .empty))
+    (.node 226031975713 347
+    (.node 226031929471 139
+    (.node 225942948991 79
+    .empty
+    .empty)
+    .empty)
+    (.node 227787692113 3217
+    .empty
+    .empty)))
+
+private def compositeTree245 : CompositeWitnessTree :=
+  (.node 262644882943 72221
+    (.node 255718326271 139
+    (.node 237705734143 42293
+    (.node 233718093823 223
+    .empty
+    .empty)
+    .empty)
+    (.node 255750668287 281
+    .empty
+    .empty))
+    (.node 274827567103 677
+    (.node 274810994663 7681
+    (.node 264761114623 15731
+    .empty
+    .empty)
+    .empty)
+    (.node 274875736063 79
+    .empty
+    .empty)))
+
+private def compositeTree246 : CompositeWitnessTree :=
+  (.node 289981594621 257
+    (.node 276752758783 197
+    (.node 276301151743 571
+    (.node 276253593631 2663
+    .empty
+    .empty)
+    .empty)
+    (.node 276991541251 107
+    (.node 276980301823 58271
+    .empty
+    .empty)
+    .empty))
+    (.node 295580991487 773
+    (.node 295580145823 35023
+    (.node 293184771007 79
+    .empty
+    .empty)
+    .empty)
+    (.node 297171091453 128291
+    .empty
+    .empty)))
+
+private def compositeTree247 : CompositeWitnessTree :=
+  (.node 317486969983 1627
+    (.node 315272441863 443
+    (.node 313531715437 7949
+    (.node 313493143423 2153
+    .empty
+    .empty)
+    .empty)
+    (.node 317097507967 73
+    (.node 315459510271 1277
+    .empty
+    .empty)
+    .empty))
+    (.node 317958422527 11071
+    (.node 317827579903 1439
+    (.node 317788479487 15131
+    .empty
+    .empty)
+    .empty)
+    (.node 330918821887 131
+    .empty
+    .empty)))
+
+private def compositeTree248 : CompositeWitnessTree :=
+  (.node 383624673791 79
+    (.node 369364281343 277
+    (.node 369232446721 179
+    (.node 366414659581 59
+    .empty
+    .empty)
+    .empty)
+    (.node 369460218263 101
+    (.node 369364363903 1721
+    .empty
+    .empty)
+    .empty))
+    (.node 390981554077 406037
+    (.node 390980598727 1543
+    (.node 390933616981 223
+    .empty
+    .empty)
+    .empty)
+    (.node 390984630271 1237
+    .empty
+    .empty)))
+
+private def compositeTree249 : CompositeWitnessTree :=
+  (.node 403675578433 163
+    (.node 394062497791 751
+    (.node 394014770047 38047
+    (.node 393523370263 113089
+    .empty
+    .empty)
+    .empty)
+    (.node 403653001207 8807
+    .empty
+    .empty))
+    (.node 409095634847 373
+    (.node 409095110653 89
+    (.node 403723845247 2221
+    .empty
+    .empty)
+    .empty)
+    (.node 411243118591 59
+    .empty
+    .empty)))
+
+private def compositeTree250 : CompositeWitnessTree :=
+  (.node 446854072351 162709
+    (.node 430121946391 647
+    (.node 421284280831 1901
+    (.node 412316073853 4903
+    .empty
+    .empty)
+    .empty)
+    (.node 444858177793 61
+    (.node 442378268677 13291
+    .empty
+    .empty)
+    .empty))
+    (.node 476707684351 148303
+    (.node 471761180353 389
+    (.node 456878715967 103
+    .empty
+    .empty)
+    .empty)
+    (.node 476740308991 224131
+    .empty
+    .empty)))
+
+private def compositeTree251 : CompositeWitnessTree :=
+  (.node 529457347423 67
+    (.node 511501328383 131
+    (.node 507415041031 211
+    (.node 492613624351 139
+    .empty
+    .empty)
+    .empty)
+    (.node 529453774021 9349
+    (.node 511501336447 467
+    .empty
+    .empty)
+    .empty))
+    (.node 549751611391 18583
+    (.node 549684510853 1451
+    (.node 549655150591 18719
+    .empty
+    .empty)
+    .empty)
+    (.node 553505521663 6121
+    .empty
+    .empty)))
+
+private def compositeTree252 : CompositeWitnessTree :=
+  (.node 594450317311 367
+    (.node 594342313777 173431
+    (.node 580889739103 40357
+    (.node 553960598143 67
+    .empty
+    .empty)
+    .empty)
+    (.node 594448134913 1489
+    (.node 594377185663 17387
+    .empty
+    .empty)
+    .empty))
+    (.node 627063431167 18041
+    (.node 614079655927 491
+    (.node 607460936671 53
+    .empty
+    .empty)
+    .empty)
+    (.node 629236218823 109
+    .empty
+    .empty)))
+
+private def compositeTree253 : CompositeWitnessTree :=
+  (.node 635653340887 25469
+    (.node 634195530271 72953
+    (.node 630672326653 1291
+    (.node 630672195583 107
+    .empty
+    .empty)
+    .empty)
+    (.node 635576655871 56671
+    .empty
+    .empty))
+    (.node 732828925951 53
+    (.node 727354656031 3229
+    (.node 639480359191 67
+    .empty
+    .empty)
+    .empty)
+    (.node 738732261031 1543
+    .empty
+    .empty)))
+
+private def compositeTree254 : CompositeWitnessTree :=
+  (.node 274877120383 1511
+    (.node 184682135167 1429
+    (.node 156765068077 3571
+    (.node 147752465191 367
+    compositeTree238
+    compositeTree239)
+    (.node 158913335263 109
+    compositeTree240
+    compositeTree241))
+    (.node 211825041943 97
+    (.node 197543247871 2099
+    compositeTree242
+    compositeTree243)
+    (.node 227817163537 7333
+    compositeTree244
+    compositeTree245)))
+    (.node 412264300543 179
+    (.node 366414462943 659
+    (.node 313475193631 32423
+    compositeTree246
+    compositeTree247)
+    (.node 393477777631 61
+    compositeTree248
+    compositeTree249))
+    (.node 553959547051 370571
+    (.node 492613392223 194101
+    compositeTree250
+    compositeTree251)
+    (.node 630663675391 449
+    compositeTree252
+    compositeTree253))))
+
+private def compositeTree255 : CompositeWitnessTree :=
+  (.node 789637695487 70901
+    (.node 781967163391 1097
+    (.node 767249347583 197
+    (.node 767249347453 220673
+    .empty
+    .empty)
+    .empty)
+    (.node 788120297983 89
+    (.node 787987428847 59
+    .empty
+    .empty)
+    .empty))
+    (.node 790267741183 357611
+    (.node 790129255423 1699
+    (.node 789737111551 613
+    .empty
+    .empty)
+    .empty)
+    (.node 807447690463 401
+    .empty
+    .empty)))
+
+private def compositeTree256 : CompositeWitnessTree :=
+  (.node 824632147711 233
+    (.node 824531877823 269
+    (.node 824499494911 292661
+    (.node 818190221311 149
+    .empty
+    .empty)
+    .empty)
+    (.node 824631885823 89
+    (.node 824627232511 53
+    .empty
+    .empty)
+    .empty))
+    (.node 877800718303 433
+    (.node 877800587263 71
+    (.node 854358006583 521
+    .empty
+    .empty)
+    .empty)
+    (.node 882187993087 223
+    .empty
+    .empty)))
+
+private def compositeTree257 : CompositeWitnessTree :=
+  (.node 1022873305087 331
+    (.node 898784043007 677
+    (.node 884694466687 95189
+    (.node 884654415871 311
+    .empty
+    .empty)
+    .empty)
+    (.node 985168238401 503
+    (.node 898792177201 229
+    .empty
+    .empty)
+    .empty))
+    (.node 1099301914111 19427
+    (.node 1090787483647 61
+    (.node 1061726455807 331
+    .empty
+    .empty)
+    .empty)
+    (.node 1099371118591 1423
+    .empty
+    .empty)))
+
+private def compositeTree258 : CompositeWitnessTree :=
+  (.node 1227999253801 127
+    (.node 1182323965951 269
+    (.node 1181997287551 1321
+    (.node 1177504640287 127
+    .empty
+    .empty)
+    .empty)
+    (.node 1188684357373 97613
+    .empty
+    .empty))
+    (.node 1254120545791 383
+    (.node 1253996232703 983
+    (.node 1244265439231 109
+    .empty
+    .empty)
+    .empty)
+    (.node 1254126861751 491
+    .empty
+    .empty)))
+
+private def compositeTree259 : CompositeWitnessTree :=
+  (.node 1271307819007 61
+    (.node 1268390034943 271
+    (.node 1268390031871 61
+    (.node 1261838040823 727241
+    .empty
+    .empty)
+    .empty)
+    (.node 1271300278111 2579
+    (.node 1270997009707 6247
+    .empty
+    .empty)
+    .empty))
+    (.node 1563734467927 331
+    (.node 1511828486143 149
+    (.node 1323588368383 283
+    .empty
+    .empty)
+    .empty)
+    (.node 1563938521087 1811
+    .empty
+    .empty)))
+
+private def compositeTree260 : CompositeWitnessTree :=
+  (.node 1644972474367 571
+    (.node 1588384108543 277
+    (.node 1580345982847 59
+    (.node 1576248487201 251
+    .empty
+    .empty)
+    .empty)
+    (.node 1644967768063 5171
+    (.node 1642942398463 704303
+    .empty
+    .empty)
+    .empty))
+    (.node 1724429367007 227
+    (.node 1708008669181 1511
+    (.node 1694931525631 1049
+    .empty
+    .empty)
+    .empty)
+    (.node 1755702067423 67
+    .empty
+    .empty)))
+
+private def compositeTree261 : CompositeWitnessTree :=
+  (.node 2029660164127 181
+    (.node 1892057612287 378823
+    (.node 1891708641343 211663
+    (.node 1769526493183 805061
+    .empty
+    .empty)
+    .empty)
+    (.node 2018356625407 90703
+    (.node 1906829164543 553193
+    .empty
+    .empty)
+    .empty))
+    (.node 2117815096087 137
+    (.node 2045998260223 70667
+    (.node 2045596297951 38377
+    .empty
+    .empty)
+    .empty)
+    (.node 2118084877057 71
+    .empty
+    .empty)))
+
+private def compositeTree262 : CompositeWitnessTree :=
+  (.node 2207302738951 1051
+    (.node 2199006478303 26627
+    (.node 2198746431487 61
+    (.node 2198740140823 24169
+    .empty
+    .empty)
+    .empty)
+    (.node 2199023255551 13367
+    .empty
+    .empty))
+    (.node 2507801608183 67
+    (.node 2364173975551 97
+    (.node 2216136015871 93103
+    .empty
+    .empty)
+    .empty)
+    (.node 2542306623487 2539
+    .empty
+    .empty)))
+
+private def compositeTree263 : CompositeWitnessTree :=
+  (.node 3158948446207 33721
+    (.node 3151949715391 53
+    (.node 2931317276413 197
+    (.node 2909418624127 31387
+    .empty
+    .empty)
+    .empty)
+    (.node 3152505995263 3557
+    (.node 3152231547391 277
+    .empty
+    .empty)
+    .empty))
+    (.node 3415391846653 61
+    (.node 3415391846623 281
+    (.node 3220235428351 73
+    .empty
+    .empty)
+    .empty)
+    (.node 3416007565063 293
+    .empty
+    .empty)))
+
+private def compositeTree264 : CompositeWitnessTree :=
+  (.node 3805526056141 251
+    (.node 3573405759487 53
+    (.node 3539053051903 2441
+    (.node 3440975571133 1306667
+    .empty
+    .empty)
+    .empty)
+    (.node 3747584613697 59
+    (.node 3616511611423 73
+    .empty
+    .empty)
+    .empty))
+    (.node 4091216981503 16453
+    (.node 4059262091263 102533
+    (.node 4059254348833 251
+    .empty
+    .empty)
+    .empty)
+    (.node 4236138213121 3571
+    .empty
+    .empty)))
+
+private def compositeTree265 : CompositeWitnessTree :=
+  (.node 4710252180097 151
+    (.node 4398012891133 4421
+    (.node 4398012882943 2297
+    (.node 4397509640191 503
+    .empty
+    .empty)
+    .empty)
+    (.node 4420818427903 53
+    (.node 4398012956671 311
+    .empty
+    .empty)
+    .empty))
+    (.node 5045367941377 5813
+    (.node 4729295863807 317771
+    (.node 4729282333183 67189
+    .empty
+    .empty)
+    .empty)
+    (.node 5073560127487 863
+    .empty
+    .empty)))
+
+private def compositeTree266 : CompositeWitnessTree :=
+  (.node 6595996024831 1457891
+    (.node 6254937871711 2207
+    (.node 5863695448063 53
+    (.node 5862634553311 863
+    .empty
+    .empty)
+    .empty)
+    (.node 6304993948807 659
+    .empty
+    .empty))
+    (.node 8118508697671 1074299
+    (.node 7551313841023 1531
+    (.node 7149665157631 97
+    .empty
+    .empty)
+    .empty)
+    (.node 8182385191807 192601
+    .empty
+    .empty)))
+
+private def compositeTree267 : CompositeWitnessTree :=
+  (.node 9509477020447 131
+    (.node 8796093022207 431
+    (.node 8796023816191 20333
+    (.node 8471325450751 7069
+    .empty
+    .empty)
+    .empty)
+    (.node 9509474859007 1297
+    (.node 9455978300413 757
+    .empty
+    .empty)
+    .empty))
+    (.node 12608926189567 3067
+    (.node 11727390900223 1875833
+    (.node 9825274492927 107
+    .empty
+    .empty)
+    .empty)
+    (.node 12608950239103 719
+    .empty
+    .empty)))
+
+private def compositeTree268 : CompositeWitnessTree :=
+  (.node 15222104224567 73
+    (.node 14114237088961 12853
+    (.node 14044809396223 118163
+    (.node 13157369775103 723263
+    .empty
+    .empty)
+    .empty)
+    (.node 14153620127743 241
+    .empty
+    .empty))
+    (.node 20294240509951 239
+    (.node 17592152489983 67
+    (.node 17589832533073 958289
+    .empty
+    .empty)
+    .empty)
+    (.node 23636613791743 13997
+    .empty
+    .empty)))
+
+private def compositeTree269 : CompositeWitnessTree :=
+  (.node 40681813827583 59233
+    (.node 33885301803007 83
+    (.node 26319559589887 83
+    (.node 25414145736703 34231
+    .empty
+    .empty)
+    .empty)
+    (.node 40681813704703 109
+    (.node 39301097971711 2053
+    .empty
+    .empty)
+    .empty))
+    (.node 52767867551743 1889
+    (.node 51676979396023 1591237
+    (.node 50045800019143 199
+    .empty
+    .empty)
+    .empty)
+    (.node 52767966101503 225263
+    .empty
+    .empty)))
+
+private def compositeTree270 : CompositeWitnessTree :=
+  (.node 70368188432383 73523
+    (.node 70355857178623 269
+    (.node 67770603605983 89
+    (.node 60872812232731 113
+    .empty
+    .empty)
+    .empty)
+    (.node 70359885807487 7129
+    .empty
+    .empty))
+    (.node 211058849349631 16903
+    (.node 161452115099647 32299
+    (.node 140737488355327 2351
+    .empty
+    .empty)
+    .empty)
+    (.node 562949953421311 127
+    .empty
+    .empty)))
+
+private def compositeTree271 : CompositeWitnessTree :=
+  (.node 2542615637983 2741
+    (.node 1254130449841 67
+    (.node 884601257983 12959
+    (.node 818087223427 139
+    compositeTree255
+    compositeTree256)
+    (.node 1099411226623 229
+    compositeTree257
+    compositeTree258))
+    (.node 1769513074711 59
+    (.node 1576118779903 181
+    compositeTree259
+    compositeTree260)
+    (.node 2198603795461 107
+    compositeTree261
+    compositeTree262)))
+    (.node 8246125248511 131
+    (.node 4397241073663 401
+    (.node 3416017334263 40801
+    compositeTree263
+    compositeTree264)
+    (.node 5454388930453 109
+    compositeTree265
+    compositeTree266))
+    (.node 25268406255607 733
+    (.node 12634203127807 7547
+    compositeTree267
+    compositeTree268)
+    (.node 52767968174083 195479
+    compositeTree269
+    compositeTree270))))
+
+private def compositeTree272 : CompositeWitnessTree :=
+  (.node 991091743 4679
+    (.node 48192901 137
+    (.node 4886911 59
+    (.node 845311 887
+    compositeTree16
+    compositeTree33)
+    (.node 17998423 1619
+    compositeTree50
+    compositeTree67))
+    (.node 230965243 103
+    (.node 100651007 6761
+    compositeTree84
+    compositeTree101)
+    (.node 518488063 1367
+    compositeTree118
+    compositeTree135)))
+    (.node 17314084351 199
+    (.node 3963943537 769
+    (.node 1955555527 2683
+    compositeTree152
+    compositeTree169)
+    (.node 8656777081 1699
+    compositeTree186
+    compositeTree203))
+    (.node 136364168977 569
+    (.node 49257809287 163
+    compositeTree220
+    compositeTree237)
+    (.node 738732921853 78437
+    compositeTree254
+    compositeTree271))))
+
 def comp (v : ℕ) : Bool :=
   [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47].any (fun q => v % q == 0 && Nat.blt q v) ||
-    (Nat.blt v (2 ^ 64) &&
-      (powMod v 8 2 (v - 1) != 1 % v || (Nat.blt 3 v && powMod v 8 3 (v - 1) != 1 % v)))
+    CompositeWitnessTree.certifies v compositeTree272
 
 /-- The open members of `X`: not closed, and dividing no `x + 1` with `x` in `X`. -/
 def opens (X : List ℕ) : List ℕ :=
@@ -315,11 +6584,48 @@ def tailFloor (N : ℕ) : ℕ :=
 
 private lemma le_tailFloor (N : ℕ) : N ≤ tailFloor N := le_max_left _ _
 
+private theorem not_prime_of_numeric_divisor {p d : ℕ} (h1 : 1 < d) (h2 : d < p)
+    (hd : d ∣ p) : ¬ p.Prime := by
+  intro hp
+  rcases (Nat.dvd_prime hp).mp hd with h | h <;> omega
+
 set_option maxRecDepth 4096 in
 private theorem mersenne_small : ∀ k : Fin 31,
     let p := (2 : ℕ)^k.val - 1
     p ∈ ({3,7,31,127,8191,131071,524287} : Finset ℕ) ∨ ¬p.Prime := by
-  decide +kernel
+  intro k
+  fin_cases k
+  · exact Or.inr (by decide)
+  · exact Or.inr (by decide)
+  · exact Or.inl (by decide)
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 15) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 63) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 255) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 511) (d := 7) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 1023) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 2047) (d := 23) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 4095) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 16383) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 32767) (d := 7) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 65535) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 262143) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inl (by decide)
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 1048575) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 2097151) (d := 7) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 4194303) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 8388607) (d := 47) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 16777215) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 33554431) (d := 31) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 67108863) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 134217727) (d := 7) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 268435455) (d := 3) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 536870911) (d := 233) (by decide) (by decide) (by decide))
+  · exact Or.inr (not_prime_of_numeric_divisor (p := 1073741823) (d := 3) (by decide) (by decide) (by decide))
 
 private theorem tailFloor_le_of_mersenne {N p : ℕ} (hp : p.Prime)
     (hN : N ≤ p) (hk : ∃ k : ℕ, p+1 = 2^k) : tailFloor N ≤ p := by
@@ -405,28 +6711,7 @@ theorem mem_subProdsLe (N : ℕ) : ∀ (l : List ℕ), (∀ c ∈ l, c.Prime) �
       rw [mul_comm] at hd
       exact Or.inl (mem_subProdsLe N t ht d (Nat.Coprime.dvd_of_dvd_mul_right hcop hd) hdN)
 
-theorem powMod_eq (v : ℕ) : ∀ (f b e : ℕ), e < 256 ^ f → powMod v f b e = b ^ e % v
-  | 0, b, e, h => by
-    have he : e = 0 := by
-      rw [pow_zero] at h
-      omega
-    rw [he, pow_zero]
-    rfl
-  | f + 1, b, e, h => by
-    have hlt : e / 256 < 256 ^ f := by
-      rw [pow_succ] at h
-      omega
-    unfold powMod
-    rw [powMod_eq v f b (e / 256) hlt]
-    conv_rhs => rw [← Nat.div_add_mod e 256, pow_add, pow_mul']
-    rw [Nat.mul_mod, ← Nat.pow_mod, ← Nat.mul_mod]
-
 theorem not_comp {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : comp p = false := by
-  have hfermat : ∀ b : ℕ, b.Prime → b ≠ p → b ^ (p - 1) % p = 1 % p := fun b hb hbp => by
-    have hcop : Nat.Coprime b p := (Nat.coprime_primes hb hp).mpr hbp
-    have h := Nat.ModEq.pow_totient hcop
-    rw [Nat.totient_prime hp] at h
-    exact h
   have hsm : ∀ q ∈ [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47], 1 < q := by decide
   unfold comp
   rw [Bool.or_eq_false_iff]
@@ -436,27 +6721,7 @@ theorem not_comp {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : comp p = false := by
     rw [Bool.and_eq_true, beq_iff_eq, Nat.blt_eq] at hc
     have hq1 : 1 < q := hsm q hq
     rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hc.1) with h | h <;> omega
-  · rw [Bool.and_eq_false_iff]
-    by_cases hlt : p < 2 ^ 64
-    · right
-      have hfuel : p - 1 < 256 ^ 8 := by
-        norm_num at hlt ⊢
-        omega
-      rw [Bool.or_eq_false_iff, powMod_eq p 8 2 (p - 1) hfuel, hfermat 2 Nat.prime_two (Ne.symm hp2)]
-      refine ⟨bne_self_eq_false' .., ?_⟩
-      rw [Bool.and_eq_false_iff]
-      by_cases h3 : 3 < p
-      · right
-        rw [powMod_eq p 8 3 (p - 1) hfuel, hfermat 3 Nat.prime_three (by omega)]
-        exact bne_self_eq_false' ..
-      · left
-        by_contra hb
-        rw [Bool.not_eq_false, Nat.blt_eq] at hb
-        exact h3 hb
-    · left
-      by_contra hb
-      rw [Bool.not_eq_false, Nat.blt_eq] at hb
-      exact hlt hb
+  · exact witness_not_prime hp compositeTree272
 
 theorem minOpt_none : ∀ l : List ℕ, minOpt l = none → l = []
   | [], _ => rfl
@@ -946,7 +7211,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) := by
     rw [← pow_add]
     exact pow_le_pow_right₀ hBN1 (Nat.add_le_add hcardA hcardB)
-  have hT0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 3) := by
+  have hT0 : (0 : ℚ) ≤ ((tailFloor N : ℚ) + 1) / ((tailFloor N : ℚ) - 3) := by
     have : (5 : ℚ) ≤ tailFloor N := by exact_mod_cast (hN5.trans (le_tailFloor N))
     exact div_nonneg (by linarith) (by linarith)
   have hB0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 1) := le_trans zero_le_one hBN1
